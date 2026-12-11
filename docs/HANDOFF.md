@@ -467,3 +467,6 @@ netmgrd is needed.
   `scripts/` (including all of Bluetooth and audio) — a copy is in `release/`, which is GitHub
   `olzhas0986/munch-6.18` (branch `main`). Copy there replacing `/home/...` paths with `$ACK`,
   then commit and push. The documents in that repository are in English.
+- (18:35) Sleep test with USB unplugged: with `auto` the modem was suspended 650 of ~720 s. The
+  **phone itself never suspends**: 19 failures of 19, `suspend_late`, "Pending Wakeup Sources:
+  NETLINK" (an EPOLLWAKEUP holder not found yet). Battery at 11% and discharging on a PC port.
