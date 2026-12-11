@@ -30,6 +30,9 @@ fi
 # board file is requested after first-stage init has freed the initramfs, so it cannot ride
 # in the ramdisk). Add the pushed directory to firmware_class.path and bind the device again.
 LF=/data/local/tmp/munch-fw
+# Bluetooth firmware, loaded by hci_qca when the HAL opens hci0
+mkdir -p $LF/qca
+for f in htbtfw20.tlv htnv20.bin; do ln -sfn /vendor/bt_firmware/image/$f $LF/qca/$f; done
 P=/sys/module/firmware_class/parameters/path
 WDEV=0000:01:00.0
 DRV=/sys/bus/pci/drivers/ath11k_pci
@@ -40,6 +43,13 @@ if [ -d $LF/ath11k ]; then
 	*) echo "${cur:+$cur,}$LF" > $P || log "cannot set $P" ;;
 	esac
 	log "firmware_class.path=$(cat $P)"
+	# hci0 was set up at boot, before its firmware could be found, and the kernel does
+	# not let anyone open a controller whose first setup failed: start it over
+	BT=/sys/bus/serial/drivers/hci_uart_qca
+	if [ -e $BT/serial0-0 ]; then
+		echo serial0-0 > $BT/unbind; sleep 1
+		echo serial0-0 > $BT/bind; log "hci0 bound again: status $?"
+	fi
 	if [ -e $DRV/$WDEV ]; then
 		log "ath11k already bound to $WDEV"
 	else

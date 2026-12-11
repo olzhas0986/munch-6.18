@@ -15,6 +15,11 @@ on early-init
     chmod 0644 /mnt/munchgfx/composer.xml
     chmod 0644 /mnt/munchgfx/allocator.xml
     chmod 0644 /mnt/munchgfx/mapper.xml
+    # Bluetooth: our AIDL HAL (hal/bluetooth) is preferred over the HIDL one of the vendor
+    # manifest; its fragment takes the place of the one of mlipay, a service we do not run
+    write /mnt/munchgfx/bluetooth.xml "<manifest version='1.0' type='device'><hal format='aidl'><name>android.hardware.bluetooth</name><version>1</version><fqname>IBluetoothHci/default</fqname></hal></manifest>"
+    chmod 0644 /mnt/munchgfx/bluetooth.xml
+    mount none /mnt/munchgfx/bluetooth.xml /vendor/etc/vintf/manifest/manifest_vendor.xiaomi.hardware.mlipay.xml bind
     mount none /mnt/munchgfx/composer.xml /vendor/etc/vintf/manifest/vendor.qti.hardware.display.composer-service.xml bind
     mount none /mnt/munchgfx/allocator.xml /vendor/etc/vintf/manifest/vendor.qti.hardware.display.allocator-service.xml bind
     mount none /mnt/munchgfx/mapper.xml /vendor/etc/vintf/manifest/android.hardware.graphics.mapper-impl-qti-display.xml bind

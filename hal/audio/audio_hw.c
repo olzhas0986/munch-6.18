@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include <android/log.h>
+#include <sys/system_properties.h>
 #include <hardware/audio.h>
 #include <hardware/hardware.h>
 #include <system/audio.h>
@@ -30,6 +31,9 @@
 #define RATE 48000
 #define OUT_DEVICE 0	/* MultiMedia1 */
 #define IN_DEVICE 1	/* MultiMedia2 */
+#define VOICE_DEVICE 5	/* CS-Voice, no data passes the CPU */
+#define VOICE_RATE 8000
+#define VOICE_PERIOD 1024
 #define OUT_PERIOD 960	/* 20 ms */
 #define IN_PERIOD 960
 #define PERIODS 4
@@ -63,6 +67,18 @@ static const struct control mic_off[] = {
 	{ "TX0 MODE", "ADC_INVALID" },
 	{ "MultiMedia2 Mixer TX_CODEC_DMA_TX_3", "0" },
 };
+
+struct dev {
+	struct audio_hw_device device;	/* first */
+	bool mic_mute;
+	pthread_mutex_t voice_lock;
+	struct pcm *voice_rx, *voice_tx;
+	int voice_card;
+	audio_devices_t voice_out;
+};
+
+/* A call keeps the microphone on when a recording stream stops. */
+static bool in_call;
 
 /* The card number depends on the probe order (snd-aloop is also there). */
 static int find_card(void)
@@ -111,6 +127,94 @@ static int64_t frames_to_us(size_t frames)
 	return (int64_t)frames * 1000000 / RATE;
 }
 
+/* ------------------------------------------------------------------ call */
+
+/*
+ * The voice of a call goes between the modem and the ADSP. The host only routes the voice
+ * services to the speaker and the microphone and keeps the two directions of CS-Voice open.
+ */
+static const struct control voice_on[] = {
+	{ "TERT_MI2S_RX Voice Mixer CS-Voice", "1" },
+	{ "ADC1_MIXER Switch", "1" },
+	{ "ADC1 Switch", "1" },
+	{ "TX0 MODE", "ADC_NORMAL" },
+	{ "ADC1 Volume", "12" },
+	{ "TX_DEC0 Volume", "102" },
+	{ "TX DEC0 MUX", "SWR_MIC" },
+	{ "TX SMIC MUX0", "ADC0" },
+	{ "TX_AIF1_CAP Mixer DEC0", "1" },
+	{ "CS-Voice Capture Mixer TX_CODEC_DMA_TX_3", "1" },
+};
+static const struct control voice_off[] = {
+	{ "CS-Voice Capture Mixer TX_CODEC_DMA_TX_3", "0" },
+	{ "TERT_MI2S_RX Voice Mixer CS-Voice", "0" },
+	{ "TX_AIF1_CAP Mixer DEC0", "0" },
+	{ "ADC1_MIXER Switch", "0" },
+	{ "ADC1 Switch", "0" },
+	{ "TX0 MODE", "ADC_INVALID" },
+};
+
+static struct pcm *voice_open(int card, unsigned int flags)
+{
+	struct pcm_config config = {
+		.channels = 1,
+		.rate = VOICE_RATE,
+		.period_size = VOICE_PERIOD,
+		.period_count = 2,
+		.format = PCM_FORMAT_S16_LE,
+	};
+	struct pcm *pcm = pcm_open(card, VOICE_DEVICE, flags, &config);
+	const char *dir = flags & PCM_IN ? "uplink" : "downlink";
+
+	if (pcm && pcm_is_ready(pcm) && !pcm_prepare(pcm))
+		return pcm;
+	ALOGE("voice %s: %s", dir, pcm ? pcm_get_error(pcm) : "no memory");
+	if (pcm)
+		pcm_close(pcm);
+	return NULL;
+}
+
+/* both with voice_lock held */
+static void voice_stop(struct dev *dev)
+{
+	if (!in_call)
+		return;
+	if (dev->voice_tx)
+		pcm_close(dev->voice_tx);
+	if (dev->voice_rx)
+		pcm_close(dev->voice_rx);
+	dev->voice_tx = dev->voice_rx = NULL;
+	apply(dev->voice_card, voice_off, ARRAY(voice_off));
+	in_call = false;
+	ALOGI("call audio off");
+}
+
+static void voice_start(struct dev *dev)
+{
+	char on[PROP_VALUE_MAX] = "";
+
+	if (in_call)
+		return;
+	/* the voice path takes the modem down for now: only on request */
+	__system_property_get("vendor.munch.voice", on);
+	if (strcmp(on, "1")) {
+		ALOGI("call audio off by vendor.munch.voice");
+		return;
+	}
+	dev->voice_card = find_card();
+	if (dev->voice_card < 0) {
+		ALOGE("no sound card '%s'", CARD_NAME);
+		return;
+	}
+	in_call = true;
+	apply(dev->voice_card, voice_on, ARRAY(voice_on));
+	dev->voice_rx = voice_open(dev->voice_card, PCM_OUT);
+	dev->voice_tx = voice_open(dev->voice_card, PCM_IN);
+	ALOGI("call audio on: downlink %s, uplink %s, device 0x%x",
+	      dev->voice_rx ? "up" : "FAILED", dev->voice_tx ? "up" : "FAILED",
+	      dev->voice_out);
+}
+
 /* ---------------------------------------------------------------- output */
 
 struct out {
@@ -120,6 +224,7 @@ struct out {
 	int card;
 	uint64_t written;		/* since the stream was opened */
 	audio_devices_t device;
+	struct dev *dev;
 };
 
 static void out_close_pcm(struct out *out)
@@ -239,6 +344,24 @@ static char *stream_get_parameters(const struct audio_stream *s, const char *key
 static int stream_effect(const struct audio_stream *s, effect_handle_t e) { (void)s; (void)e; return 0; }
 static audio_devices_t out_get_device(const struct audio_stream *s) { return ((const struct out *)s)->device; }
 static int out_set_device(struct audio_stream *s, audio_devices_t d) { ((struct out *)s)->device = d; return 0; }
+
+static int out_set_parameters(struct audio_stream *s, const char *kv)
+{
+	const char *r = strstr(kv, "routing=");
+
+	if (r) {
+		struct out *out = (struct out *)s;
+		audio_devices_t d = strtoul(r + 8, NULL, 10);
+
+		if (d) {
+			out->device = d;
+			if (out->dev)
+				out->dev->voice_out = d;
+			ALOGI("routing 0x%x%s", d, in_call ? " (in call)" : "");
+		}
+	}
+	return 0;
+}
 static uint32_t out_get_latency(const struct audio_stream_out *s) { (void)s; return OUT_PERIOD * PERIODS * 1000 / RATE; }
 static int out_set_volume(struct audio_stream_out *s, float l, float r) { (void)s; (void)l; (void)r; return -ENOSYS; }
 static int out_next_write(const struct audio_stream_out *s, int64_t *t) { (void)s; (void)t; return -ENOSYS; }
@@ -255,18 +378,14 @@ struct in {
 	audio_devices_t device;
 };
 
-struct dev {
-	struct audio_hw_device device;	/* first */
-	bool mic_mute;
-};
-
 static void in_close_pcm(struct in *in)
 {
 	if (!in->pcm)
 		return;
 	pcm_close(in->pcm);
 	in->pcm = NULL;
-	apply(in->card, mic_off, ARRAY(mic_off));
+	if (!in_call)
+		apply(in->card, mic_off, ARRAY(mic_off));
 	ALOGI("input standby");
 }
 
@@ -351,7 +470,7 @@ static int open_output_stream(struct audio_hw_device *device, audio_io_handle_t 
 	struct out *out = calloc(1, sizeof(*out));
 	struct audio_stream *s;
 
-	(void)device; (void)handle; (void)flags; (void)address;
+	(void)handle; (void)flags; (void)address;
 	if (!out)
 		return -ENOMEM;
 	config->sample_rate = RATE;
@@ -359,6 +478,7 @@ static int open_output_stream(struct audio_hw_device *device, audio_io_handle_t 
 	config->format = AUDIO_FORMAT_PCM_16_BIT;
 	pthread_mutex_init(&out->lock, NULL);
 	out->device = devices;
+	out->dev = (struct dev *)device;
 	s = &out->stream.common;
 	s->get_sample_rate = get_rate;
 	s->set_sample_rate = set_rate;
@@ -370,7 +490,7 @@ static int open_output_stream(struct audio_hw_device *device, audio_io_handle_t 
 	s->dump = stream_dump;
 	s->get_device = out_get_device;
 	s->set_device = out_set_device;
-	s->set_parameters = stream_set_parameters;
+	s->set_parameters = out_set_parameters;
 	s->get_parameters = stream_get_parameters;
 	s->add_audio_effect = stream_effect;
 	s->remove_audio_effect = stream_effect;
@@ -455,8 +575,32 @@ static int set_volume_nosys(struct audio_hw_device *d, float v) { (void)d; (void
 static int get_volume_nosys(struct audio_hw_device *d, float *v) { (void)d; (void)v; return -ENOSYS; }
 static int set_mute_nosys(struct audio_hw_device *d, bool m) { (void)d; (void)m; return -ENOSYS; }
 static int get_mute_nosys(struct audio_hw_device *d, bool *m) { (void)d; (void)m; return -ENOSYS; }
-static int set_mode(struct audio_hw_device *d, audio_mode_t m) { (void)d; (void)m; return 0; }
-static int set_mic_mute(struct audio_hw_device *d, bool m) { ((struct dev *)d)->mic_mute = m; return 0; }
+static int set_mode(struct audio_hw_device *d, audio_mode_t m)
+{
+	struct dev *dev = (struct dev *)d;
+
+	ALOGI("mode %d", m);
+	pthread_mutex_lock(&dev->voice_lock);
+	if (m == AUDIO_MODE_IN_CALL)
+		voice_start(dev);
+	else
+		voice_stop(dev);
+	pthread_mutex_unlock(&dev->voice_lock);
+	return 0;
+}
+
+static int set_mic_mute(struct audio_hw_device *d, bool m)
+{
+	struct dev *dev = (struct dev *)d;
+	const struct control gain = { "TX_DEC0 Volume", m ? "0" : "102" };
+
+	dev->mic_mute = m;
+	pthread_mutex_lock(&dev->voice_lock);
+	if (in_call)
+		apply(dev->voice_card, &gain, 1);
+	pthread_mutex_unlock(&dev->voice_lock);
+	return 0;
+}
 static int get_mic_mute(const struct audio_hw_device *d, bool *m) { *m = ((const struct dev *)d)->mic_mute; return 0; }
 static int dev_set_parameters(struct audio_hw_device *d, const char *kv) { (void)d; (void)kv; return 0; }
 static char *dev_get_parameters(const struct audio_hw_device *d, const char *keys) { (void)d; (void)keys; return strdup(""); }
@@ -483,6 +627,8 @@ static int dev_open(const hw_module_t *module, const char *name, hw_device_t **d
 	dev = calloc(1, sizeof(*dev));
 	if (!dev)
 		return -ENOMEM;
+	pthread_mutex_init(&dev->voice_lock, NULL);
+	dev->voice_out = AUDIO_DEVICE_OUT_EARPIECE;
 	dev->device.common.tag = HARDWARE_DEVICE_TAG;
 	dev->device.common.version = AUDIO_DEVICE_API_VERSION_2_0;
 	dev->device.common.module = (struct hw_module_t *)module;

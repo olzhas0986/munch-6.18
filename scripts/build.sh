@@ -22,9 +22,10 @@ M=(make -C "$SRC" O="$OUT" ARCH=arm64 LLVM=1 CC="ccache clang" HOSTCC=clang -j"$
     "${M[@]}" gki_defconfig
     (cd "$OUT" && "$SRC"/scripts/kconfig/merge_config.sh -m -O . .config \
         "$ACK"/configs/munch.config "$ACK"/configs/munch-extra.config)
-    "${M[@]}" olddefconfig
   fi
-  "${M[@]}" "$@" Image.gz qcom/sm8250-xiaomi-munch.dtb
+  # New symbols take their defaults instead of syncconfig waiting for an answer.
+  "${M[@]}" olddefconfig
+  "${M[@]}" "$@" Image.gz qcom/sm8250-xiaomi-munch.dtb </dev/null
   ccache -s | sed -n "1,6p"
 } 2>&1 | tee "$log"
 echo "log: $log"

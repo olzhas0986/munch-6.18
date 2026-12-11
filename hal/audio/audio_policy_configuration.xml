@@ -5,6 +5,7 @@
     <modules>
         <module name="primary" halVersion="2.0">
             <attachedDevices>
+                <item>Earpiece</item>
                 <item>Speaker</item>
                 <item>Built-In Mic</item>
             </attachedDevices>
@@ -20,15 +21,19 @@
                 </mixPort>
             </mixPorts>
             <devicePorts>
+                <devicePort tagName="Earpiece" type="AUDIO_DEVICE_OUT_EARPIECE" role="sink"/>
                 <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink"/>
                 <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source"/>
             </devicePorts>
             <routes>
+                <route type="mix" sink="Earpiece" sources="primary output"/>
                 <route type="mix" sink="Speaker" sources="primary output"/>
                 <route type="mix" sink="primary input" sources="Built-In Mic"/>
             </routes>
         </module>
         <xi:include href="/vendor/etc/r_submix_audio_policy_configuration.xml"/>
+        <!-- audio.bluetooth.default of AOSP: A2DP encoded on the CPU, there is no offload -->
+        <xi:include href="/vendor/etc/bluetooth_audio_policy_configuration.xml"/>
     </modules>
     <xi:include href="/vendor/etc/audio_policy_volumes.xml"/>
     <xi:include href="/vendor/etc/default_volume_tables.xml"/>

@@ -1,0 +1,35 @@
+From: olzhas0986 <kdiroljas@gmail.com>
+Subject: [PATCH] backend: do not flatten idle screens
+
+A static screen was moved to GPU composition after a while, and the
+panel looked visibly different then. Keep the composition as it is.
+---
+diff --git a/backend/Backend.cpp b/backend/Backend.cpp
+index e1c8669..bf1719a 100644
+--- a/backend/Backend.cpp
++++ b/backend/Backend.cpp
+@@ -33,21 +33,9 @@ HWC2::Error Backend::ValidateDisplay(HwcDisplay *display, uint32_t *num_types,
+   int client_start = -1;
+   size_t client_size = 0;
+ 
+-  auto flatcon = display->GetFlatCon();
+-  if (flatcon) {
+-    bool should_flatten = false;
+-    if (layers.size() <= 1)
+-      flatcon->Disable();
+-    else
+-      should_flatten = flatcon->NewFrame();
+-
+-    if (should_flatten) {
+-      display->total_stats().frames_flattened_++;
+-      MarkValidated(layers, 0, layers.size());
+-      *num_types = layers.size();
+-      return HWC2::Error::HasChanges;
+-    }
+-  }
++  /* No flattening of idle screens: the picture changes visibly when the GPU
++   * takes over from the display planes, and a command mode panel refreshes
++   * itself while nothing changes. */
+ 
+   std::tie(client_start, client_size) = GetClientLayers(display, layers);
+ 

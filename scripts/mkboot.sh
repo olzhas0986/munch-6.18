@@ -41,7 +41,8 @@ dtsstr() { python3 -I -c 'import sys,json; print(json.dumps(open(sys.argv[1]).re
 {
 	dtc -q -I dtb -O dts "$DTB" | sed -e 's/^\tsoc@0 {$/\tsoc {/' \
 		-e 's/^\t\t\tusb@a600000 {$/\t\t\tdwc3@a600000 {/' \
-		-e 's|"qcom/sm8250/xiaomi/munch/a650_zap.mdt"|"a650_zap.mdt"|'
+		-e 's|"qcom/sm8250/xiaomi/munch/a650_zap.mdt"|"a650_zap.mdt"|' \
+		-e 's|"/soc@0/|"/soc/|g'
 	# ABL's stock dtbo overlays replace the root compatible and model (qcom,kona-mtp);
 	# CONFIG_QCOM_ABL_DT_FIXUP puts these copies back.
 	echo "/ { mainline-compatible = $(fdtget "$DTB" / compatible | sed 's/[^ ]*/"&"/g; s/" "/", "/g');"

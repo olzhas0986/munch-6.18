@@ -86,7 +86,8 @@ if [ -s $M/netmgr_config.xml ]; then
 	mount -o bind /dev/munchmodem/netmgr_config.xml $NC && log "netmgr_config.xml replaced ($(ls -Z $NC | cut -d' ' -f1))" || log "FAILED to replace netmgr_config.xml"
 fi
 [ -d $LD ] || LD=$M
-if [ -d $TR/events ]; then
+# only on request ($M/trace): it keeps the CPU awake and writes megabytes to flash
+if [ -e $M/trace ] && [ -d $TR/events ]; then
 	echo 0 > $TR/tracing_on
 	echo > $TR/trace
 	echo 16384 > $TR/buffer_size_kb
@@ -103,7 +104,7 @@ if [ -d $TR/events ]; then
 	cat $TR/trace_pipe > $LD/modem-trace.txt &
 	log "ftrace into $LD/modem-trace.txt: $(cat $TR/set_event 2> /dev/null | tr '\n' ' ')"
 else
-	log "no $TR/events: no ftrace"
+	log "no ftrace (touch $M/trace)"
 fi
 
 link_on() { echo on > /sys/bus/pci/devices/$DEV/power/control; }
