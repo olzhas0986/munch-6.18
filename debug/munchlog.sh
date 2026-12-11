@@ -12,6 +12,18 @@ until [ -d /data/local/tmp ] && touch /data/local/tmp/.munchlog 2>/dev/null; do
 	i=$((i + 1)); [ $i -gt 1200 ] && exit 1; sleep 0.25
 done
 mkdir -p $B
+# The full logging is for hunting hangs: it syncs every 2 s and writes megabytes a minute,
+# which warms the phone up and drains the battery. Only on request.
+if [ ! -e /data/local/tmp/munchlog.on ]; then
+	mkdir -p /data/local/tmp/munch-modem
+	echo /data/local/tmp/munch-modem > /dev/munchlog.dir
+	if [ -n "$(ls /sys/fs/pstore 2> /dev/null)" ]; then
+		mkdir -p $B/pstore-last
+		cp /sys/fs/pstore/* $B/pstore-last/
+		chmod -R a+rX $B/pstore-last
+	fi
+	exit 0
+fi
 n=$(cat $B/last 2>/dev/null); n=$((${n:-0} + 1)); echo $n > $B/last
 D=$B/boot$n; mkdir -p $D; chmod 0755 $B $D
 echo $D > /dev/munchlog.dir	# this boot's directory, for munchmodem

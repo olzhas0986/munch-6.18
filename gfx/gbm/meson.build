@@ -47,9 +47,11 @@ foreach f : ['amdgpu.c', 'backend_mock.c', 'drv.c', 'drv_array_helpers.c', 'drv_
              'cros_gralloc/cros_gralloc_driver.cc']
   core += gbm / f
 endforeach
-devlibs = top / 'devlibs'
+# 32-bit build (cross/android35-armv7a.ini): mediaserver is 32-bit and needs the mapper
+suffix = host_machine.cpu_family() == 'arm' ? '32' : ''
+devlibs = top / ('devlibs' + suffix)
 link = [devlibs / 'libcutils.so', '-llog', devlibs / 'stub/libsync.so',
-        top / 'sysroot/lib/libdrm.a', '-Wl,--allow-shlib-undefined']
+        top / ('sysroot' + suffix) / 'lib/libdrm.a', '-Wl,--allow-shlib-undefined']
 
 # One driver instance per process, shared by the gralloc0 module and the mapper (as
 # libminigbm_gralloc.so in Android.bp): buffers imported through the mapper must be known to

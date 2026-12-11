@@ -1,0 +1,606 @@
+From e660588d4928d7c0eca2bcf2d59e204cf99893a5 Mon Sep 17 00:00:00 2001
+From: munch <munch@localhost>
+Date: Wed, 9 Dec 2026 20:55:19 +0500
+Subject: [PATCH 1/2] munch: AIDL-only allocator and stable-c mapper
+
+---
+ cros_gralloc/aidl/Allocator.cpp               |  63 ++--
+ cros_gralloc/aidl/Allocator.h                 |   1 -
+ cros_gralloc/aidl/Main.cpp                    |   5 +-
+ .../aidl_utils/CrosGrallocAidlUtils.cc        | 333 ++++++++++++++++++
+ .../aidl_utils/CrosGrallocAidlUtils.h         |  62 ++++
+ cros_gralloc/mapper_stablec/Mapper.cpp        |   9 +-
+ 6 files changed, 430 insertions(+), 43 deletions(-)
+ create mode 100644 cros_gralloc/aidl_utils/CrosGrallocAidlUtils.cc
+ create mode 100644 cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h
+
+diff --git a/cros_gralloc/aidl/Allocator.cpp b/cros_gralloc/aidl/Allocator.cpp
+index 199c7f1..6feb693 100644
+--- a/cros_gralloc/aidl/Allocator.cpp
++++ b/cros_gralloc/aidl/Allocator.cpp
+@@ -8,16 +8,13 @@
+ 
+ #include <aidl/android/hardware/graphics/allocator/AllocationError.h>
+ #include <aidlcommonsupport/NativeHandle.h>
+-#include <android-base/logging.h>
+ #include <android/binder_ibinder_platform.h>
+-#include <gralloctypes/Gralloc4.h>
+ #include <log/log.h>
+ 
+-#include "cros_gralloc/gralloc4/CrosGralloc4Utils.h"
++#include "cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h"
++#include "cros_gralloc/cros_gralloc_helpers.h"
+ 
+ using aidl::android::hardware::common::NativeHandle;
+-using BufferDescriptorInfoV4 =
+-        android::hardware::graphics::mapper::V4_0::IMapper::BufferDescriptorInfo;
+ 
+ static const std::string STANDARD_METADATA_DATASPACE = "android.hardware.graphics.common.Dataspace";
+ 
+@@ -30,18 +27,25 @@ inline ndk::ScopedAStatus ToBinderStatus(AllocationError error) {
+ 
+ ndk::ScopedAStatus convertToCrosDescriptor(const BufferDescriptorInfo& info,
+                                            struct cros_gralloc_buffer_descriptor& crosDescriptor) {
+-    const BufferDescriptorInfoV4 mapperV4Descriptor = {
+-        .name{reinterpret_cast<const char*>(info.name.data())},
+-        .width = static_cast<uint32_t>(info.width),
+-        .height = static_cast<uint32_t>(info.height),
+-        .layerCount = static_cast<uint32_t>(info.layerCount),
+-        .format = static_cast<::android::hardware::graphics::common::V1_2::PixelFormat>(info.format),
+-        .usage = static_cast<uint64_t>(info.usage),
+-        .reservedSize = 0,
+-    };
+-    if (convertToCrosDescriptor(mapperV4Descriptor, &crosDescriptor)) {
++    if (info.layerCount > 1) {
++        ALOGE("Failed to convert descriptor. Unsupported layerCount: %d", info.layerCount);
+         return ToBinderStatus(AllocationError::UNSUPPORTED);
+     }
++    crosDescriptor.name = std::string(info.name.begin(), info.name.end());
++    crosDescriptor.name.resize(strnlen(crosDescriptor.name.c_str(), crosDescriptor.name.size()));
++    crosDescriptor.width = static_cast<uint32_t>(info.width);
++    crosDescriptor.height = static_cast<uint32_t>(info.height);
++    crosDescriptor.droid_format = static_cast<int32_t>(info.format);
++    crosDescriptor.droid_usage = static_cast<uint64_t>(info.usage);
++    crosDescriptor.enable_metadata_fd = true;
++    crosDescriptor.client_metadata_size = static_cast<uint64_t>(info.reservedSize);
++    if (cros_gralloc_aidl::convertToDrmFormat(crosDescriptor.droid_format,
++                                              &crosDescriptor.drm_format)) {
++        ALOGE("Failed to convert descriptor. Unsupported format %s",
++              cros_gralloc_aidl::getPixelFormatString(crosDescriptor.droid_format).c_str());
++        return ToBinderStatus(AllocationError::UNSUPPORTED);
++    }
++    crosDescriptor.use_flags = cros_gralloc_convert_usage(crosDescriptor.droid_usage);
+ 
+     for (const auto& option : info.additionalOptions) {
+         if (option.name != STANDARD_METADATA_DATASPACE) {
+@@ -73,20 +77,13 @@ ndk::ScopedAStatus Allocator::allocate(const std::vector<uint8_t>& encodedDescri
+         return ToBinderStatus(AllocationError::NO_RESOURCES);
+     }
+ 
+-    BufferDescriptorInfoV4 mapperV4Descriptor;
+-
+-    int ret = ::android::gralloc4::decodeBufferDescriptorInfo(encodedDescriptor, &mapperV4Descriptor);
+-    if (ret) {
+-        ALOGE("Failed to allocate. Failed to decode buffer descriptor: %d.\n", ret);
+-        return ToBinderStatus(AllocationError::BAD_DESCRIPTOR);
+-    }
+-
+-    struct cros_gralloc_buffer_descriptor crosDescriptor = {};
+-    if (convertToCrosDescriptor(mapperV4Descriptor, &crosDescriptor)) {
+-        return ToBinderStatus(AllocationError::UNSUPPORTED);
+-    }
+-
+-    return allocate(crosDescriptor, count, outResult);
++    // The IAllocator V1 entry point takes a descriptor encoded for the HIDL mapper 4.0, which
++    // this AIDL-only build does not carry. Clients of IAllocator V2 call allocate2().
++    (void)encodedDescriptor;
++    (void)count;
++    (void)outResult;
++    ALOGE("Failed to allocate. IAllocator V1 descriptors are not supported, use allocate2.\n");
++    return ToBinderStatus(AllocationError::UNSUPPORTED);
+ }
+ 
+ ndk::ScopedAStatus Allocator::allocate2(const BufferDescriptorInfo& descriptor, int32_t count,
+@@ -146,11 +143,9 @@ ndk::ScopedAStatus Allocator::allocateBuffer(const struct cros_gralloc_buffer_de
+     if (!mDriver->is_supported(&descriptor)) {
+         const std::string drmFormatString =
+             get_drm_format_string(descriptor.drm_format);
+-        const std::string pixelFormatString = ::android::hardware::graphics::common::V1_2::toString(
+-            static_cast<::android::hardware::graphics::common::V1_2::PixelFormat>(
+-                descriptor.droid_format));
+-        const std::string usageString = ::android::hardware::graphics::common::V1_2::toString<::android::hardware::graphics::common::V1_2::BufferUsage>(
+-            static_cast<uint64_t>(descriptor.droid_usage));
++        const std::string pixelFormatString =
++            cros_gralloc_aidl::getPixelFormatString(descriptor.droid_format);
++        const std::string usageString = cros_gralloc_aidl::getUsageString(descriptor.droid_usage);
+         ALOGE("Failed to allocate. Unsupported combination: pixel format:%s, drm format:%s, "
+               "usage:%s\n",
+               pixelFormatString.c_str(), drmFormatString.c_str(), usageString.c_str());
+diff --git a/cros_gralloc/aidl/Allocator.h b/cros_gralloc/aidl/Allocator.h
+index 3454aab..5131377 100644
+--- a/cros_gralloc/aidl/Allocator.h
++++ b/cros_gralloc/aidl/Allocator.h
+@@ -9,7 +9,6 @@
+ 
+ #include <aidl/android/hardware/graphics/allocator/AllocationResult.h>
+ #include <aidl/android/hardware/graphics/allocator/BnAllocator.h>
+-#include <android/hardware/graphics/mapper/4.0/IMapper.h>
+ 
+ #include "cros_gralloc/cros_gralloc_driver.h"
+ #include "cros_gralloc/cros_gralloc_helpers.h"
+diff --git a/cros_gralloc/aidl/Main.cpp b/cros_gralloc/aidl/Main.cpp
+index c2c4c5c..d96cea7 100644
+--- a/cros_gralloc/aidl/Main.cpp
++++ b/cros_gralloc/aidl/Main.cpp
+@@ -6,7 +6,6 @@
+ 
+ #include "Allocator.h"
+ 
+-#include <android-base/logging.h>
+ #include <android/binder_manager.h>
+ #include <android/binder_process.h>
+ #include <log/log.h>
+@@ -24,7 +23,7 @@ int main(int /*argc*/, char** /*argv*/) {
+     }
+ 
+     auto allocator = ndk::SharedRefBase::make<Allocator>();
+-    CHECK(allocator != nullptr);
++    LOG_ALWAYS_FATAL_IF(allocator == nullptr, "Failed to create the allocator.");
+ 
+     if (!allocator->init()) {
+         ALOGE("Failed to initialize Minigbm AIDL allocator.");
+@@ -34,7 +33,7 @@ int main(int /*argc*/, char** /*argv*/) {
+     const std::string instance = std::string() + Allocator::descriptor + "/default";
+     binder_status_t status =
+             AServiceManager_addService(allocator->asBinder().get(), instance.c_str());
+-    CHECK_EQ(status, STATUS_OK);
++    LOG_ALWAYS_FATAL_IF(status != STATUS_OK, "Failed to register %s: %d", instance.c_str(), status);
+ 
+     ABinderProcess_setThreadPoolMaxThreadCount(4);
+     ABinderProcess_startThreadPool();
+diff --git a/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.cc b/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.cc
+new file mode 100644
+index 0000000..0ed165b
+--- /dev/null
++++ b/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.cc
+@@ -0,0 +1,333 @@
++/*
++ * Copyright 2020 The Chromium OS Authors. All rights reserved.
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file.
++ */
++
++#include "cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h"
++
++#include <cinttypes>
++#include <cstdio>
++#include <unordered_map>
++
++#include <aidl/android/hardware/graphics/common/PixelFormat.h>
++#include <aidl/android/hardware/graphics/common/PlaneLayoutComponent.h>
++
++#include "cros_gralloc/cros_gralloc_helpers.h"
++
++using aidl::android::hardware::graphics::common::PixelFormat;
++using aidl::android::hardware::graphics::common::PlaneLayout;
++using aidl::android::hardware::graphics::common::PlaneLayoutComponent;
++using aidl::android::hardware::graphics::common::PlaneLayoutComponentType;
++
++namespace cros_gralloc_aidl {
++
++std::string getPixelFormatString(int32_t format) {
++    return aidl::android::hardware::graphics::common::toString(static_cast<PixelFormat>(format));
++}
++
++std::string getUsageString(uint64_t usage) {
++    char buf[32];
++    snprintf(buf, sizeof(buf), "0x%" PRIx64, usage);
++    return buf;
++}
++
++int convertToDrmFormat(int32_t format, uint32_t* outDrmFormat) {
++    const uint32_t drmFormat = cros_gralloc_convert_format(format);
++    if (drmFormat == DRM_FORMAT_NONE) return -EINVAL;
++
++    *outDrmFormat = drmFormat;
++    return 0;
++}
++
++}  // namespace cros_gralloc_aidl
++
++const std::unordered_map<uint32_t, std::vector<PlaneLayout>>& GetPlaneLayoutsMap() {
++    static const auto* kPlaneLayoutsMap =
++            new std::unordered_map<uint32_t, std::vector<PlaneLayout>>({
++                    {DRM_FORMAT_ABGR8888,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 8,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 16,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_A,
++                                             .offsetInBits = 24,
++                                             .sizeInBits = 8}},
++                             .sampleIncrementInBits = 32,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_ABGR2101010,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 10},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 10,
++                                             .sizeInBits = 10},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 20,
++                                             .sizeInBits = 10},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_A,
++                                             .offsetInBits = 30,
++                                             .sizeInBits = 2}},
++                             .sampleIncrementInBits = 32,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_ABGR16161616F,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 16},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 16,
++                                             .sizeInBits = 16},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 32,
++                                             .sizeInBits = 16},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_A,
++                                             .offsetInBits = 48,
++                                             .sizeInBits = 16}},
++                             .sampleIncrementInBits = 64,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_ARGB8888,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 8,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 16,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_A,
++                                             .offsetInBits = 24,
++                                             .sizeInBits = 8}},
++                             .sampleIncrementInBits = 32,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_NV12,
++                     {{
++                              .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_Y,
++                                              .offsetInBits = 0,
++                                              .sizeInBits = 8}},
++                              .sampleIncrementInBits = 8,
++                              .horizontalSubsampling = 1,
++                              .verticalSubsampling = 1,
++                      },
++                      {
++                              .components =
++                                      {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_CB,
++                                        .offsetInBits = 0,
++                                        .sizeInBits = 8},
++                                       {.type = cros_gralloc_aidl::PlaneLayoutComponentType_CR,
++                                        .offsetInBits = 8,
++                                        .sizeInBits = 8}},
++                              .sampleIncrementInBits = 16,
++                              .horizontalSubsampling = 2,
++                              .verticalSubsampling = 2,
++                      }}},
++
++                    {DRM_FORMAT_NV21,
++                     {{
++                              .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_Y,
++                                              .offsetInBits = 0,
++                                              .sizeInBits = 8}},
++                              .sampleIncrementInBits = 8,
++                              .horizontalSubsampling = 1,
++                              .verticalSubsampling = 1,
++                      },
++                      {
++                              .components =
++                                      {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_CR,
++                                        .offsetInBits = 0,
++                                        .sizeInBits = 8},
++                                       {.type = cros_gralloc_aidl::PlaneLayoutComponentType_CB,
++                                        .offsetInBits = 8,
++                                        .sizeInBits = 8}},
++                              .sampleIncrementInBits = 16,
++                              .horizontalSubsampling = 2,
++                              .verticalSubsampling = 2,
++                      }}},
++
++                    {DRM_FORMAT_P010,
++                     {{
++                              .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_Y,
++                                              .offsetInBits = 6,
++                                              .sizeInBits = 10}},
++                              .sampleIncrementInBits = 16,
++                              .horizontalSubsampling = 1,
++                              .verticalSubsampling = 1,
++                      },
++                      {
++                              .components =
++                                      {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_CB,
++                                        .offsetInBits = 6,
++                                        .sizeInBits = 10},
++                                       {.type = cros_gralloc_aidl::PlaneLayoutComponentType_CR,
++                                        .offsetInBits = 22,
++                                        .sizeInBits = 10}},
++                              .sampleIncrementInBits = 32,
++                              .horizontalSubsampling = 2,
++                              .verticalSubsampling = 2,
++                      }}},
++
++                    {DRM_FORMAT_R8,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 8}},
++                             .sampleIncrementInBits = 8,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_R16,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 16}},
++                             .sampleIncrementInBits = 16,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_RGB565,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 5},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 5,
++                                             .sizeInBits = 6},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 11,
++                                             .sizeInBits = 5}},
++                             .sampleIncrementInBits = 16,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_BGR888,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 8,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 16,
++                                             .sizeInBits = 8}},
++                             .sampleIncrementInBits = 24,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_XBGR8888,
++                     {{
++                             .components = {{.type = cros_gralloc_aidl::PlaneLayoutComponentType_R,
++                                             .offsetInBits = 0,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_G,
++                                             .offsetInBits = 8,
++                                             .sizeInBits = 8},
++                                            {.type = cros_gralloc_aidl::PlaneLayoutComponentType_B,
++                                             .offsetInBits = 16,
++                                             .sizeInBits = 8}},
++                             .sampleIncrementInBits = 32,
++                             .horizontalSubsampling = 1,
++                             .verticalSubsampling = 1,
++                     }}},
++
++                    {DRM_FORMAT_YVU420,
++                     {
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_Y,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 1,
++                                     .verticalSubsampling = 1,
++                             },
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_CR,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 2,
++                                     .verticalSubsampling = 2,
++                             },
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_CB,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 2,
++                                     .verticalSubsampling = 2,
++                             },
++                     }},
++
++                    {DRM_FORMAT_YVU420_ANDROID,
++                     {
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_Y,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 1,
++                                     .verticalSubsampling = 1,
++                             },
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_CR,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 2,
++                                     .verticalSubsampling = 2,
++                             },
++                             {
++                                     .components = {{.type = cros_gralloc_aidl::
++                                                             PlaneLayoutComponentType_CB,
++                                                     .offsetInBits = 0,
++                                                     .sizeInBits = 8}},
++                                     .sampleIncrementInBits = 8,
++                                     .horizontalSubsampling = 2,
++                                     .verticalSubsampling = 2,
++                             },
++                     }},
++            });
++    return *kPlaneLayoutsMap;
++}
++
++int getPlaneLayouts(uint32_t drmFormat, std::vector<PlaneLayout>* outPlaneLayouts) {
++    const auto& planeLayoutsMap = GetPlaneLayoutsMap();
++    const auto it = planeLayoutsMap.find(drmFormat);
++    if (it == planeLayoutsMap.end()) {
++        ALOGE("Unknown plane layout for format %d", drmFormat);
++        return -EINVAL;
++    }
++
++    *outPlaneLayouts = it->second;
++    return 0;
++}
+diff --git a/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h b/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h
+new file mode 100644
+index 0000000..6cc2991
+--- /dev/null
++++ b/cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h
+@@ -0,0 +1,62 @@
++/*
++ * Copyright 2020 The Chromium OS Authors. All rights reserved.
++ * Use of this source code is governed by a BSD-style license that can be
++ * found in the LICENSE file.
++ */
++
++/*
++ * The helpers of CrosGralloc4Utils that the AIDL allocator and the stable-c mapper
++ * need, written against the AIDL graphics types only, so that they build without
++ * the HIDL mapper 4.0 interfaces, libhidlbase and libgralloctypes.
++ */
++
++#pragma once
++
++#include <cstdint>
++#include <string>
++#include <vector>
++
++#include <aidl/android/hardware/graphics/common/ChromaSiting.h>
++#include <aidl/android/hardware/graphics/common/Compression.h>
++#include <aidl/android/hardware/graphics/common/ExtendableType.h>
++#include <aidl/android/hardware/graphics/common/Interlaced.h>
++#include <aidl/android/hardware/graphics/common/PlaneLayout.h>
++#include <aidl/android/hardware/graphics/common/PlaneLayoutComponentType.h>
++
++namespace cros_gralloc_aidl {
++
++using ::aidl::android::hardware::graphics::common::ExtendableType;
++
++#define CROS_GRALLOC_AIDL_STANDARD(type, value)                                   \
++	ExtendableType{"android.hardware.graphics.common." #type,                   \
++		       static_cast<int64_t>(                                        \
++			       ::aidl::android::hardware::graphics::common::type::value)}
++
++inline const ExtendableType Compression_None = CROS_GRALLOC_AIDL_STANDARD(Compression, NONE);
++inline const ExtendableType Interlaced_None = CROS_GRALLOC_AIDL_STANDARD(Interlaced, NONE);
++inline const ExtendableType ChromaSiting_None = CROS_GRALLOC_AIDL_STANDARD(ChromaSiting, NONE);
++inline const ExtendableType PlaneLayoutComponentType_Y =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, Y);
++inline const ExtendableType PlaneLayoutComponentType_CB =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, CB);
++inline const ExtendableType PlaneLayoutComponentType_CR =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, CR);
++inline const ExtendableType PlaneLayoutComponentType_R =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, R);
++inline const ExtendableType PlaneLayoutComponentType_G =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, G);
++inline const ExtendableType PlaneLayoutComponentType_B =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, B);
++inline const ExtendableType PlaneLayoutComponentType_A =
++	CROS_GRALLOC_AIDL_STANDARD(PlaneLayoutComponentType, A);
++
++#undef CROS_GRALLOC_AIDL_STANDARD
++
++std::string getPixelFormatString(int32_t format);
++std::string getUsageString(uint64_t usage);
++int convertToDrmFormat(int32_t format, uint32_t *outDrmFormat);
++
++} // namespace cros_gralloc_aidl
++
++int getPlaneLayouts(uint32_t drm_format,
++		    std::vector<aidl::android::hardware::graphics::common::PlaneLayout> *out_layouts);
+diff --git a/cros_gralloc/mapper_stablec/Mapper.cpp b/cros_gralloc/mapper_stablec/Mapper.cpp
+index 866f0dd..5430a83 100644
+--- a/cros_gralloc/mapper_stablec/Mapper.cpp
++++ b/cros_gralloc/mapper_stablec/Mapper.cpp
+@@ -13,13 +13,12 @@
+ #include <android/hardware/graphics/mapper/utils/IMapperMetadataTypes.h>
+ #include <android/hardware/graphics/mapper/utils/IMapperProvider.h>
+ #include <cutils/native_handle.h>
+-#include <gralloctypes/Gralloc4.h>
+ 
+ #include <memory>
+ 
+ #include "cros_gralloc/cros_gralloc_driver.h"
+ #include "cros_gralloc/cros_gralloc_handle.h"
+-#include "cros_gralloc/gralloc4/CrosGralloc4Utils.h"
++#include "cros_gralloc/aidl_utils/CrosGrallocAidlUtils.h"
+ 
+ using namespace ::aidl::android::hardware::graphics::common;
+ using namespace ::android::hardware::graphics::mapper;
+@@ -355,13 +354,13 @@ int32_t CrosGrallocMapperV5::getStandardMetadata(const cros_gralloc_buffer* cros
+         return provide(hasProtectedContent);
+     }
+     if constexpr (metadataType == StandardMetadataType::COMPRESSION) {
+-        return provide(android::gralloc4::Compression_None);
++        return provide(cros_gralloc_aidl::Compression_None);
+     }
+     if constexpr (metadataType == StandardMetadataType::INTERLACED) {
+-        return provide(android::gralloc4::Interlaced_None);
++        return provide(cros_gralloc_aidl::Interlaced_None);
+     }
+     if constexpr (metadataType == StandardMetadataType::CHROMA_SITING) {
+-        return provide(android::gralloc4::ChromaSiting_None);
++        return provide(cros_gralloc_aidl::ChromaSiting_None);
+     }
+     if constexpr (metadataType == StandardMetadataType::PLANE_LAYOUTS) {
+         std::vector<PlaneLayout> planeLayouts;
+-- 
+2.56.1
+

@@ -470,3 +470,58 @@ netmgrd is needed.
 - (18:35) Sleep test with USB unplugged: with `auto` the modem was suspended 650 of ~720 s. The
   **phone itself never suspends**: 19 failures of 19, `suspend_late`, "Pending Wakeup Sources:
   NETLINK" (an EPOLLWAKEUP holder not found yet). Battery at 11% and discharging on a PC port.
+- (18:42) Heating: caused by our debugging (munchlog: `sync` every 2 s and the whole logcat to
+  flash; the modem script loop twice a second; `vendor.lineage_health` logging ~400 lines/s).
+  Now: munchlog only with `/data/local/tmp/munchlog.on`, the loop naps 30 s, the service is
+  stopped; sensor_location of the fingerprint set to `local:0`. Screen off: CPUs 97-100% idle,
+  but the battery current is still about -260 mA on a PC port: no system suspend (NETLINK), no
+  cluster/CX power collapse (`qcom_stats` aosd/cxsd = 0). 8.6 GB of old logs are on the phone
+  in `/data/local/tmp/munchlog` (deleting them awaits the user's consent).
+- (charging, measured over wireless adb, log `logs/device/charge/mon1.txt`): a wall charger is
+  detected as DCP and raised by QC to 8.4 V / 1.48 A, 1.7-2.1 A into the battery at 9-13%, about
+  1% a minute, battery 34.5 C, one 5 s "Not charging" blip. A PC port: 250 mA input, the phone
+  discharges. No PD above 5 V and no charge pumps (stock fast charging is not ported).
+- Fast charging, the user chose a real port, step by step. Step 0 done: the pump of this unit is
+  an LN8000 (`i2c15` 0x51, id 0x42; nothing at 0x66; the slave on se11 not probed yet). ADC read
+  by i2cget matches reality (standby, VBUS 8.5 V, VBAT 4.14 V, die 41 C). Stock sources:
+  `refs/n0k-4.19` (`drivers/power/supply/ti/ln8000_charger_munch.c`, `pd_policy_manager_munch.c`).
+  Step 1 (in the image, not booted): PD on, 5 V only, to read the charger's PDOs in
+  `/sys/kernel/debug/usb/tcpm-*/log`. Next: PD 9 V, pump with PPS at low current, then raise.
+  Step 1 booted: on the user's wall charger tcpm logs no PD message at all (rx=0 tx=0), only
+  Type-C Rp 1.5 A, and qcom_smbx raises it by QC to 8.5 V. Charger model and cable to be asked
+  before deciding between PD PPS and the stock QC3 pump path (`ti/cp_qc30_munch.c`).
+  The user has no original 6 A cable. Stock 4.19 with this charger and cable: HVDCP_3, no PD, pump
+  off, 4.53 V x 2.47 A = 11.2 W in, 2.18 A into the battery (same as ours). Image of 19:12 (not
+  booted): QC input 1.5 -> 2.0 A, DCP 1.5 -> 1.6 A, float 4.40 -> 4.45 V. Pump port needs the
+  original cable or a PD PPS charger with a C-C cable.
+- Venus / screen recording (started): the driver is built in and the DT node is on, but the
+  firmware was missing (-2). `scripts/venus-fw.sh` stages the stock image and pushed it.
+  First try the bind by hand after boot (aa00000.video-codec to qcom-venus), then add it to
+  `debug/munchwifi.sh`. Userspace is separate: vendor codecs talk msm_vidc, not V4L2 venus;
+  check first which encoder screen recording picks and why it fails.
+  19:17: charging verified (2.0 A x 8.5 V in, 2.6 A into the battery at 30 %, 35.6 C). Venus bind
+  by hand works (video0 encoder, video1 decoder, no errors); added to munchwifi.sh, image rebuilt.
+  screenrecord with the screen dozing fails with UNASSIGNED_LAYER_STACK, to be rerun unlocked.
+- Screen recording fixed (19:25, checked with screenrecord; the status bar one to be confirmed):
+  (1) mediaserver is 32-bit and had no mapper.minigbm.so: it aborted, files of 405283 bytes.
+  `gfx-stage-gbm.sh` now builds the 32-bit one too (gfx/build/gbm32, devlibs32, sysroot32).
+  (2) ~3 fps at 1080p: every buffer was write-combined and the software encoder reads them.
+  gfx/minigbm/msm.c now gives SW_READ_OFTEN non-scanout buffers MSM_BO_CACHED_COHERENT
+  (1080p ~30 fps). Both are pushed to the phone; `gfx/` changes are not committed or published.
+  Seen once at the venus bind: SMMU context fault, SID 0x2100, iova 0 (not looked into yet).
+  19:27: a status bar recording with device audio got 0 video frames ("Failed to allocate ...
+  usage 10303: -129", a binder transaction failure, not reproduced), "stop failed", and the
+  user lost all sound afterwards. Sound is back after restarting the audio services; PCM, routing
+  and amplifiers read normal. Open: whether it happens again, recording with and without sound.
+  19:33: the -129 was not a bug of the images: after the live swap of the allocator (`stop; start`)
+  mediaserver had not been restarted and kept the dead binder. Restarted media, media.swcodec and
+  cameraserver. After swapping the allocator live, restart these too (or reboot).
+  19:37: status bar recording confirmed in the log (video and mic audio). Telegram could not open
+  its own Android/data cache (EACCES, FUSE) after the live `stop; start`; reboot expected to
+  fix it, to be checked. Do not swap vendor services live that way again: reboot instead.
+- NFC reading verified at 19:56 in the log: ISO-DEP type A card detected, reselect works, the
+  reader app got reader mode. NDEF check fails as expected for such a card. No transceive seen
+  yet; card emulation / secure element untested. nq-nci driver and DT are still uncommitted.
+- IR transmitter works (seen on a camera at 20:0x) once gpio115-118 are muxed to qup2 (&spi2
+  had no pinctrl). Fixed in the DT, in the rebuilt image, not booted yet; commit the IR hunks
+  after that check.

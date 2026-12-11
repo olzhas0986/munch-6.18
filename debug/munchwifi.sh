@@ -50,6 +50,11 @@ if [ -d $LF/ath11k ]; then
 		echo serial0-0 > $BT/unbind; sleep 1
 		echo serial0-0 > $BT/bind; log "hci0 bound again: status $?"
 	fi
+	# The video codec (built in too) found no venus.mbn at boot (scripts/venus-fw.sh)
+	V=/sys/bus/platform/drivers/qcom-venus
+	if [ ! -e $V/aa00000.video-codec ] && [ -f $LF/qcom/sm8250/xiaomi/munch/venus.mbn ]; then
+		echo aa00000.video-codec > $V/bind; log "venus bound: status $?"
+	fi
 	if [ -e $DRV/$WDEV ]; then
 		log "ath11k already bound to $WDEV"
 	else

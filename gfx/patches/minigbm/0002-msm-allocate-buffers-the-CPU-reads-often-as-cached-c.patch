@@ -1,0 +1,63 @@
+From ae9be35ee477c4099704ad1983124d3b344982dd Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 11 Dec 2026 20:09:24 +0500
+Subject: [PATCH 2/2] msm: allocate buffers the CPU reads often as cached
+ coherent
+
+The input of a software video encoder is read by the CPU for every frame,
+which is very slow from write-combined memory: screen recording managed
+a few frames per second at 1080x2400. Use cached memory the GPU snoops
+for such buffers unless they are scanned out.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ msm.c | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/msm.c b/msm.c
+index ee585c7..29fd9a1 100644
+--- a/msm.c
++++ b/msm.c
+@@ -298,6 +298,10 @@ static int msm_init(struct driver *drv)
+ 	return 0;
+ }
+ 
++#ifndef MSM_BO_CACHED_COHERENT
++#define MSM_BO_CACHED_COHERENT 0x080000
++#endif
++
+ static int msm_bo_create_for_modifier(struct bo *bo, uint32_t width, uint32_t height,
+ 				      uint32_t format, const uint64_t modifier)
+ {
+@@ -310,12 +314,28 @@ static int msm_bo_create_for_modifier(struct bo *bo, uint32_t width, uint32_t he
+ 	req.flags = MSM_BO_WC | MSM_BO_SCANOUT;
+ 	req.size = bo->meta.total_size;
+ 
++	/*
++	 * Buffers the CPU keeps reading (the input of a software video encoder) are very slow
++	 * to read write-combined. Use cached memory the GPU snoops, but not for scanout, as the
++	 * display does not snoop.
++	 */
++	if ((bo->meta.use_flags & BO_USE_SW_READ_OFTEN) &&
++	    !(bo->meta.use_flags & BO_USE_SCANOUT)) {
++		req.flags = MSM_BO_CACHED_COHERENT;
++		ret = drmIoctl(bo->drv->fd, DRM_IOCTL_MSM_GEM_NEW, &req);
++		if (!ret)
++			goto done;
++		/* a GPU without it */
++		req.flags = MSM_BO_WC | MSM_BO_SCANOUT;
++	}
++
+ 	ret = drmIoctl(bo->drv->fd, DRM_IOCTL_MSM_GEM_NEW, &req);
+ 	if (ret) {
+ 		drv_loge("DRM_IOCTL_MSM_GEM_NEW failed with %s\n", strerror(errno));
+ 		return -errno;
+ 	}
+ 
++done:
+ 	bo->handle.u32 = req.handle;
+ 
+ 	bo->meta.format_modifier = modifier;
+-- 
+2.56.1
+

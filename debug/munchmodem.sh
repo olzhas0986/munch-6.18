@@ -303,6 +303,11 @@ while :; do
 			log "started$held"; held=""
 		fi
 	fi
+	# for the rest of the time only look now and then: this used to start a dozen
+	# processes twice a second for as long as the phone was on
+	nap=0.5
+	[ ! -e $M/trace ] && [ -z "$held" ] && [ $(( $(cut -d. -f1 /proc/uptime) - t_on )) -gt $((HOLD + 90)) ] && nap=30
+	if [ -e $M/trace ]; then
 	st="errfatal[$(gpio 1)] status[$(gpio 3)] rpm[$(cat /sys/bus/pci/devices/$DEV/power/control 2> /dev/null)/$(cat /sys/bus/pci/devices/$DEV/power/runtime_status 2> /dev/null)] pci[$(cat /sys/bus/pci/devices/$DEV/power_state 2> /dev/null) $(cat /sys/bus/pci/devices/$DEV/current_link_speed 2> /dev/null)]"
 	[ "$st" != "$last" ] && { log "state: $st"; last=$st; }
 	# netmgrd and the data stack log to files only root can read: copy them now and then
@@ -315,6 +320,7 @@ while :; do
 		{ ip -d link; ip addr; ip rule; ip route show table all; cat /proc/net/dev; ls /sys/class/net/rmnet_data0/ 2> /dev/null; } > $LD/vendor-data/net.txt 2>&1
 		chmod -R a+rX $LD/vendor-data; chmod a+r $LD/modem-trace.txt 2> /dev/null
 	fi
+	fi
 	# RAM dump of a crashed modem (mhi_pci_generic.sdx55_rddm_mb): save it, then free it
 	for c in /sys/class/devcoredump/devcd*; do
 		[ -e $c/data ] || continue
@@ -323,5 +329,5 @@ while :; do
 		cat $c/data > $f; echo 1 > $c/data
 		log "saved $(stat -c %s $f) bytes"
 	done
-	sleep 0.5
+	sleep $nap
 done

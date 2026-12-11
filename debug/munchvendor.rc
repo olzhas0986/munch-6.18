@@ -111,3 +111,19 @@ on boot
 
 on shutdown
     setprop persist.bluetooth.a2dp_offload.disabled false
+
+# The side fingerprint sensor is placed on the display of the stock kernel, whose ID comes
+# from the panel's identification data; ours is local:0, so the framework showed no
+# indicator. The property persists in /data: put the stock value back when shutting down.
+on boot
+    setprop persist.vendor.fingerprint.sensor_location 1080|965|115|local:0
+
+on shutdown
+    setprop persist.vendor.fingerprint.sensor_location 1080|965|115|local:4630946736638489729
+
+# Charging control needs downstream sysfs files: it only logs a hundred lines a second
+# about each of them
+on property:init.svc.vendor.lineage_health=running
+    stop vendor.lineage_health
+on property:init.svc.vendor.lineage_health=restarting
+    stop vendor.lineage_health
