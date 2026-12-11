@@ -1,7 +1,7 @@
-From 0f883400194dc6eb36d9ccbf0e42d895b58504a0 Mon Sep 17 00:00:00 2001
+From 5fcc89f061a5c011d24b94f248be1ac05b3f2632 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:08 +0500
-Subject: [PATCH 018/149] ASoC: qcom: sm8250: Switch off the MI2S bit clock
+Subject: [PATCH 018/143] ASoC: qcom: sm8250: Switch off the MI2S bit clock
  after use
 
 The DSP counts the requests for a clock. The machine driver makes one for

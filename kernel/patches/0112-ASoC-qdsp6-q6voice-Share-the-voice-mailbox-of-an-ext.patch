@@ -1,7 +1,7 @@
-From 2d6ab49eb22510bc9c4997327f5d5d675308f267 Mon Sep 17 00:00:00 2001
+From 8b465f411047f71f32838f81612d8ff15fa61876 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:20:45 +0500
-Subject: [PATCH 112/149] ASoC: qdsp6: q6voice: Share the voice mailbox of an
+Subject: [PATCH 112/143] ASoC: qdsp6: q6voice: Share the voice mailbox of an
  external modem
 
 With an SDX55 on PCIe next to SM8250 the ADSP exchanges voice packets with

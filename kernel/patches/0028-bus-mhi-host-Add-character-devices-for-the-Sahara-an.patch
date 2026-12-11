@@ -1,7 +1,7 @@
-From 5355794af3c43019e1144a00a2f853cc9bb0d162 Mon Sep 17 00:00:00 2001
+From d933b5e9720bc6797a3d617dbf0d7d12b06e4cb9 Mon Sep 17 00:00:00 2001
 From: pmaports <pmaports@localhost>
 Date: Fri, 4 Dec 2026 13:20:10 +0500
-Subject: [PATCH 028/149] bus: mhi: host: Add character devices for the Sahara
+Subject: [PATCH 028/143] bus: mhi: host: Add character devices for the Sahara
  and EFS channels
 
 A modem without flash asks for its images on the SAHARA channel and stores

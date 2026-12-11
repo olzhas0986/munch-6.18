@@ -1,7 +1,7 @@
-From 7ae81268745593082ed97040e6ff67c44345bd11 Mon Sep 17 00:00:00 2001
+From cacb5f46490a7f4770965dcbcb5aba0e9547b4bf Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:21:13 +0500
-Subject: [PATCH 042/149] BACKPORT: sync i2c/busses/i2c-qcom-cci.c with the 7.4
+Subject: [PATCH 042/143] BACKPORT: sync i2c/busses/i2c-qcom-cci.c with the 7.4
  base
 
 Taken unchanged from torvalds/linux 0d72e70dfd66 (v7.4-rc5+), so that the

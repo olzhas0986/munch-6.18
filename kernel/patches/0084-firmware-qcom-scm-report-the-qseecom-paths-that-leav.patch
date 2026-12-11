@@ -1,7 +1,7 @@
-From 4115cbceb3759383f33a4e80215338042d87c100 Mon Sep 17 00:00:00 2001
+From 58bff44d478f4786a1bd9bf70a5f9349876bd389 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 13:02:02 +0200
-Subject: [PATCH 084/149] firmware: qcom: scm: report the qseecom paths that
+Subject: [PATCH 084/143] firmware: qcom: scm: report the qseecom paths that
  leave TZ parked
 
 Two error paths gave up on a listener request without saying what that costs.

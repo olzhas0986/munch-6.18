@@ -1,7 +1,7 @@
-From db345ecd758099a994512c791ce9a12820055eab Mon Sep 17 00:00:00 2001
+From 43b247e9d7f11505300093604c2c8d9fb402bd35 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Fri, 7 Aug 2026 12:36:19 +0200
-Subject: [PATCH 089/149] Documentation: fixes
+Subject: [PATCH 089/143] Documentation: fixes
 
 Three corrections to Documentation/tee/qseecom.rst, folded together.
 

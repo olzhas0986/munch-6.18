@@ -1,7 +1,7 @@
-From 2e8411d1da978e7a0aa9546ed33d2fe5b7062d7e Mon Sep 17 00:00:00 2001
+From 577b181783f8967b3a6440ce8b1e8b58299130d9 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:18:50 +0500
-Subject: [PATCH 007/149] BACKPORT: sync power/supply/qcom_smbx.c with the 7.4
+Subject: [PATCH 007/143] BACKPORT: sync power/supply/qcom_smbx.c with the 7.4
  base
 
 Taken unchanged from torvalds/linux 0d72e70dfd66 (v7.4-rc5+), so that the

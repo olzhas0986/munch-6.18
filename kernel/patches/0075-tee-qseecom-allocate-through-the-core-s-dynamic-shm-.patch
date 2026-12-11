@@ -1,7 +1,7 @@
-From 7dac6bfcd7d3a2d7b9b65ffcf33e026be9148857 Mon Sep 17 00:00:00 2001
+From 2686cb5b5f39609a360989389b8129ea754e5778 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:05:39 +0200
-Subject: [PATCH 075/149] tee: qseecom: allocate through the core's dynamic shm
+Subject: [PATCH 075/143] tee: qseecom: allocate through the core's dynamic shm
  helper
 
 The pool's alloc and free were a near-copy of tee_dyn_shm_alloc_helper() and

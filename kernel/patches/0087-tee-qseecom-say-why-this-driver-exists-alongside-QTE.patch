@@ -1,7 +1,7 @@
-From 19b72abda8300c4ff348a57aa58b3ccaf0ec9b4e Mon Sep 17 00:00:00 2001
+From d6533929e74ad07d18b5d8de126d9761a8cb32eb Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 21:36:48 +0200
-Subject: [PATCH 087/149] tee: qseecom: say why this driver exists alongside
+Subject: [PATCH 087/143] tee: qseecom: say why this driver exists alongside
  QTEE
 
 Both the Kconfig help and the documentation framed QSEECOM as the interface for

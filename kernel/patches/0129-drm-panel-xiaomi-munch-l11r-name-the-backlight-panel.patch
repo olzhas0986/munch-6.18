@@ -1,0 +1,36 @@
+From a88d5f1457284c5133b79a135cd692113d1b007e Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 21:32:11 +0500
+Subject: [PATCH 129/143] drm/panel: xiaomi-munch-l11r: name the backlight
+ panel0-backlight
+
+Android's light HAL finds the panel backlight in /sys/class/backlight by
+the name the downstream kernels use, and the vendor init scripts give the
+system user its brightness file under that name. Named after the DSI
+device, the backlight was not found and the brightness never changed.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c b/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
+index c8360bcac..0d7ceea75 100644
+--- a/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
++++ b/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
+@@ -332,7 +332,11 @@ static int l11r_probe(struct mipi_dsi_device *dsi)
+ 	dsi->dsc = &priv->dsc;
+ 
+ 	priv->panel.prepare_prev_first = true;
+-	priv->panel.backlight = devm_backlight_device_register(dev, dev_name(dev), dev,
++	/*
++	 * Android's light HALs and the vendor init scripts look for the panel
++	 * backlight under the name the downstream kernels give it.
++	 */
++	priv->panel.backlight = devm_backlight_device_register(dev, "panel0-backlight", dev,
+ 							       dsi, &l11r_bl_ops, &props);
+ 	if (IS_ERR(priv->panel.backlight))
+ 		return dev_err_probe(dev, PTR_ERR(priv->panel.backlight),
+-- 
+2.56.1
+

@@ -1,7 +1,7 @@
-From 51ee571e6f6de5e832bf6f06fbb4c57ee2c46884 Mon Sep 17 00:00:00 2001
+From 31ee7ed0a5958eedf08d4a8d99f2d8744ddcecc4 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:07 +0500
-Subject: [PATCH 012/149] power: supply: qcom_smbx: Add Quick Charge and
+Subject: [PATCH 012/143] power: supply: qcom_smbx: Add Quick Charge and
  battery temperature limits
 
 With SMB5 the driver only charges from 5 V. If the device tree points to

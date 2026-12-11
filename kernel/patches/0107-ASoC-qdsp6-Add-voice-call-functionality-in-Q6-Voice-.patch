@@ -1,7 +1,7 @@
-From 0c80a9c0b89c75716a2400b4dbabadcc71e9fc11 Mon Sep 17 00:00:00 2001
+From 9117d369a06e1a140c791722bd06a04ac8fe022f Mon Sep 17 00:00:00 2001
 From: Stephan Gerhold <stephan@gerhold.net>
 Date: Tue, 28 Apr 2020 16:13:01 +0200
-Subject: [PATCH 107/149] ASoC: qdsp6: Add voice call functionality in Q6 Voice
+Subject: [PATCH 107/143] ASoC: qdsp6: Add voice call functionality in Q6 Voice
  driver
 
 q6voice combines the 3 q6voice-related services (q6mvm, q6cvp, q6cvs)

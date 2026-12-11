@@ -1,7 +1,7 @@
-From f2642c65f9b04fa700100a34da958f73d91d1c6c Mon Sep 17 00:00:00 2001
+From 9af424d172b671a5897ee71073298d41a57b4c6e Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Wed, 5 Aug 2026 12:44:26 +0200
-Subject: [PATCH 096/149] dt-bindings: input: add Goodix fingerprint sensor
+Subject: [PATCH 096/143] dt-bindings: input: add Goodix fingerprint sensor
 
 Document the resources the operating system drives on a Goodix fingerprint
 sensor: its supply, its reset line and its interrupt. Where the sensor's SPI bus

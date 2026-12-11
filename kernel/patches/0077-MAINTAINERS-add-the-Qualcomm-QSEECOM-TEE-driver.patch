@@ -1,7 +1,7 @@
-From 94109026deae49069b2772a0f2fb8e1e0ecd7cc2 Mon Sep 17 00:00:00 2001
+From 1568c0ff7ae7d3f9ebed9255c87c516e51e0b9cd Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:06:12 +0200
-Subject: [PATCH 077/149] MAINTAINERS: add the Qualcomm QSEECOM TEE driver
+Subject: [PATCH 077/143] MAINTAINERS: add the Qualcomm QSEECOM TEE driver
 
 Also correct the parameter count in the documentation: commands take between
 two and ten parameters, the pairs after the first two being address-patch

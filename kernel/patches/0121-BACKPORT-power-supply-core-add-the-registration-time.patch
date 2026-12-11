@@ -1,0 +1,58 @@
+From 18a1fbef68a51c9284e5f23f0cf234d243a43068 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 16:08:33 +0500
+Subject: [PATCH 121/143] BACKPORT: power: supply: core: add the
+ registration-time init callback
+
+Taken from torvalds/linux 0d72e70dfd66 (v7.4-rc5+): power_supply_desc.init
+runs before device_add(). The qcom_smbx driver of the v7.4 base, which
+munch uses, programs the charger limits from the battery info there.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ drivers/power/supply/power_supply_core.c | 8 ++++++++
+ include/linux/power_supply.h             | 9 +++++++++
+ 2 files changed, 17 insertions(+)
+
+diff --git a/drivers/power/supply/power_supply_core.c b/drivers/power/supply/power_supply_core.c
+index f88f59157..ead6c2baa 100644
+--- a/drivers/power/supply/power_supply_core.c
++++ b/drivers/power/supply/power_supply_core.c
+@@ -1860,6 +1860,14 @@ __power_supply_register(struct device *parent,
+ 	init_rwsem(&psy->extensions_sem);
+ 	INIT_LIST_HEAD(&psy->extensions);
+ 
++	if (desc->init) {
++		rc = desc->init(psy);
++		if (WARN_ON_ONCE(rc > 0))
++			rc = -EINVAL;
++		if (rc)
++			goto check_supplies_failed;
++	}
++
+ 	rc = device_add(dev);
+ 	if (rc)
+ 		goto device_add_failed;
+diff --git a/include/linux/power_supply.h b/include/linux/power_supply.h
+index f21914d47..2f4387fde 100644
+--- a/include/linux/power_supply.h
++++ b/include/linux/power_supply.h
+@@ -290,6 +290,15 @@ struct power_supply_desc {
+ 	int (*property_is_writeable)(struct power_supply *psy,
+ 				     enum power_supply_property psp);
+ 	void (*external_power_changed)(struct power_supply *psy);
++	/*
++	 * Optional registration-time initialization. This runs in sleepable
++	 * process context after driver data and any battery info are available,
++	 * but before the device is added. The callback must not publish changes or
++	 * start asynchronous activity that can access the power supply before
++	 * registration completes. Return 0 on success or a negative errno on
++	 * failure.
++	 */
++	int (*init)(struct power_supply *psy);
+ 
+ 	/*
+ 	 * Set if thermal zone should not be created for this power supply.
+-- 
+2.56.1
+

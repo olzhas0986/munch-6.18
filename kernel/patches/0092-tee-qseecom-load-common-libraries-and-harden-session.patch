@@ -1,7 +1,7 @@
-From aaf1d1445420a71b58245d1c23130b95773cdc21 Mon Sep 17 00:00:00 2001
+From 9f1b358ec2f84627bcb99d6269e642dffbe6b6ea Mon Sep 17 00:00:00 2001
 From: Sam Day <me@samcday.com>
 Date: Fri, 11 Sep 2026 09:31:00 +1000
-Subject: [PATCH 092/149] tee: qseecom: load common libraries and harden
+Subject: [PATCH 092/143] tee: qseecom: load common libraries and harden
  session lifetimes
 
 Let a privileged context load the cmnlib (ELF32) and cmnlib64 (ELF64)

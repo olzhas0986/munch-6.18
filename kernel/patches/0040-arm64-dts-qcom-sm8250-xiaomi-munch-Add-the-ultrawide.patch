@@ -1,7 +1,7 @@
-From 34dd259aff802ca41bb9a893c1612b38421221b6 Mon Sep 17 00:00:00 2001
+From bed9e5d8671f436c2fc2c9017c1232cb8da99199 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 15:56:26 +0500
-Subject: [PATCH 040/149] arm64: dts: qcom: sm8250-xiaomi-munch: Add the
+Subject: [PATCH 040/143] arm64: dts: qcom: sm8250-xiaomi-munch: Add the
  ultrawide camera
 
 Add the camera PMIC and the OV8856 that sits behind the ultrawide lens.

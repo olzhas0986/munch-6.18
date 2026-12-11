@@ -1,7 +1,7 @@
-From 1673b274e19c4f84e7d20173074873b2ad403c0a Mon Sep 17 00:00:00 2001
+From 0bd370c5581e68213260568deedef239f11adcb1 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 16:39:14 +0500
-Subject: [PATCH 046/149] arm64: dts: qcom: sm8250-xiaomi-munch: Add the main
+Subject: [PATCH 046/143] arm64: dts: qcom: sm8250-xiaomi-munch: Add the main
  camera
 
 Add the OV64B40 behind the main lens, and the motor that focuses it. The bus

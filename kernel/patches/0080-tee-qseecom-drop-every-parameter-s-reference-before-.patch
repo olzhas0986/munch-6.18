@@ -1,7 +1,7 @@
-From be5f2707c6101bcfa9eedc0a30c189bf5c0c6e7d Mon Sep 17 00:00:00 2001
+From 333e17f1096e2a47f9cddfdbfe977098ff56b034 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 13:00:16 +0200
-Subject: [PATCH 080/149] tee: qseecom: drop every parameter's reference before
+Subject: [PATCH 080/143] tee: qseecom: drop every parameter's reference before
  refusing a receive
 
 The core resolves any memref passed to TEE_IOC_SUPPL_RECV and takes a

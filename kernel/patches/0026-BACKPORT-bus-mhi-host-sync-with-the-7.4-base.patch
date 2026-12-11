@@ -1,7 +1,7 @@
-From 9212b1a5885a9192d53f471f6af283fc293f5d7d Mon Sep 17 00:00:00 2001
+From 0c2d68213cb9a4817be784312642dbd85cdde555 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:19:43 +0500
-Subject: [PATCH 026/149] BACKPORT: bus: mhi: host: sync with the 7.4 base
+Subject: [PATCH 026/143] BACKPORT: bus: mhi: host: sync with the 7.4 base
 
 Taken from torvalds/linux 0d72e70dfd66 (v7.4-rc5+) so that the SDX55M
 patches of munch apply on the MHI core they were written for. mhi.h keeps

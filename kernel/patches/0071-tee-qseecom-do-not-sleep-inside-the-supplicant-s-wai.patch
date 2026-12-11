@@ -1,7 +1,7 @@
-From e97cd1e22e2b91f914f7911242ac541b169a5b04 Mon Sep 17 00:00:00 2001
+From bb33e1062c422cff4136bf6e368d25c27cae41eb Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:02:00 +0200
-Subject: [PATCH 071/149] tee: qseecom: do not sleep inside the supplicant's
+Subject: [PATCH 071/143] tee: qseecom: do not sleep inside the supplicant's
  wait condition
 
 wait_event_interruptible() evaluates its condition with the task state already

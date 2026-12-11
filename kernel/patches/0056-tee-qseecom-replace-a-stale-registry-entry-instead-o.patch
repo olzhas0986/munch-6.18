@@ -1,7 +1,7 @@
-From 807ca1e17e4dc6c7b7b6656e4974a2866ce23ee3 Mon Sep 17 00:00:00 2001
+From 04684f04a13e88bf87b4af6006be7cd7fad2f374 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:27:59 +0200
-Subject: [PATCH 056/149] tee: qseecom: replace a stale registry entry instead
+Subject: [PATCH 056/143] tee: qseecom: replace a stale registry entry instead
  of shadowing it
 
 The driver remembers applications it loaded because TZ will not look them up by

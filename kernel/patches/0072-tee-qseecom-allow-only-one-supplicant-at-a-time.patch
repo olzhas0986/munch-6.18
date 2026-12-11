@@ -1,7 +1,7 @@
-From ca4a6e0fce52af61b4a61f396a0ceeb08d737a3d Mon Sep 17 00:00:00 2001
+From 92519cd16a20268e11cb488e9e2ebfc9b70e616c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:03:02 +0200
-Subject: [PATCH 072/149] tee: qseecom: allow only one supplicant at a time
+Subject: [PATCH 072/143] tee: qseecom: allow only one supplicant at a time
 
 There is one request slot, so a second process on the privileged device races
 the first on TEE_IOC_SUPPL_RECV and the two consume each other's requests --

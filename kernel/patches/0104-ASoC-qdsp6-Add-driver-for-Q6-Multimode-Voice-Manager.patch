@@ -1,7 +1,7 @@
-From 5b0d9a64b0d02f8432df149214e943508ca06403 Mon Sep 17 00:00:00 2001
+From d3da52f3c841999b716b8e268e8eb5932925470b Mon Sep 17 00:00:00 2001
 From: Stephan Gerhold <stephan@gerhold.net>
 Date: Tue, 28 Apr 2020 16:10:05 +0200
-Subject: [PATCH 104/149] ASoC: qdsp6: Add driver for Q6 Multimode Voice
+Subject: [PATCH 104/143] ASoC: qdsp6: Add driver for Q6 Multimode Voice
  Manager (q6mvm)
 
 v2: strlcpy -> strscpy

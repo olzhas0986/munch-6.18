@@ -1,7 +1,7 @@
-From 4a9ca0d92440169fd5494b2098d73940b5b30065 Mon Sep 17 00:00:00 2001
+From 438a064bb5f3b72a61322f8aa17d6c85f7e53394 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:08:04 +0200
-Subject: [PATCH 061/149] tee: qseecom: only free a listener once TZ has let go
+Subject: [PATCH 061/143] tee: qseecom: only free a listener once TZ has let go
  of it
 
 The SCM layer removes a listener from its registry only when TZ confirms the

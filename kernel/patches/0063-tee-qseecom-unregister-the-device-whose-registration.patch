@@ -1,7 +1,7 @@
-From c062cda4e8b96dc0c0c8d678e883813a7ac5b310 Mon Sep 17 00:00:00 2001
+From 97c97b840eb100df0613e702ec810c683503ac94 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:31 +0200
-Subject: [PATCH 063/149] tee: qseecom: unregister the device whose
+Subject: [PATCH 063/143] tee: qseecom: unregister the device whose
  registration failed
 
 The probe unwind jumped to the label that unregisters the client device when it

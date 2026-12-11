@@ -1,7 +1,7 @@
-From 64db501d16fd186a33f1a3bbf70ae38cac596d69 Mon Sep 17 00:00:00 2001
+From 941ce9f5cd248453adb2e419d2b51938c2fbda2c Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 022/149] ASoC: qcom: q6afe-dai: Run the speaker protection of
+Subject: [PATCH 022/143] ASoC: qcom: q6afe-dai: Run the speaker protection of
  the DSP
 
 The DSP firmware of the Xiaomi POCO F4 contains NXP's algorithm for smart

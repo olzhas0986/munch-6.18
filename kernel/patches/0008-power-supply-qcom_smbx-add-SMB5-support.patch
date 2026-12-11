@@ -1,7 +1,7 @@
-From a16fdd4202a48da5fee294c81c7c8a2796fe9751 Mon Sep 17 00:00:00 2001
+From 231e156b4c3c3d929fc0a009f1ff1b3b8b411af8 Mon Sep 17 00:00:00 2001
 From: Casey Connolly <casey.connolly@linaro.org>
 Date: Thu, 3 Dec 2026 14:39:07 +0500
-Subject: [PATCH 008/149] power: supply: qcom_smbx: add SMB5 support
+Subject: [PATCH 008/143] power: supply: qcom_smbx: add SMB5 support
 
 Introduce support for the SMB5 charger found on PM7250B, PM8150B and
 related Qualcomm PMICs.

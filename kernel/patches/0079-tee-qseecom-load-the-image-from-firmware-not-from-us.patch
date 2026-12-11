@@ -1,7 +1,7 @@
-From a8b4ac9d386552f918a9062cf0717072be3c5cc8 Mon Sep 17 00:00:00 2001
+From 5151ece94b78d6865697ee19250e4b46ef91f0e1 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 12:40:24 +0200
-Subject: [PATCH 079/149] tee: qseecom: load the image from firmware, not from
+Subject: [PATCH 079/143] tee: qseecom: load the image from firmware, not from
  user space
 
 Loading took the assembled image from the caller as a UBUF, with the kernel

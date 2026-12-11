@@ -1,0 +1,114 @@
+From d2966f0962407bfbbbd43130e92f85192c7dbc92 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Thu, 10 Dec 2026 10:11:00 +0500
+Subject: [PATCH 131/143] drm/panel: add an optional callback to switch modes
+ while enabled
+
+A command mode panel takes its frames over the link whenever it asks for
+them, so two refresh rates can differ only in what the panel is told,
+with the same link timings. Switching between them should not take a
+full modeset, which turns the panel off and shows a black screen for a
+while.
+
+Add drm_panel_funcs.switch_mode and the drm_panel_can_switch_mode() and
+drm_panel_switch_mode() helpers, for a display driver that knows the
+link suits the new mode as it is.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ drivers/gpu/drm/drm_panel.c | 35 +++++++++++++++++++++++++++++++++++
+ include/drm/drm_panel.h     | 18 ++++++++++++++++++
+ 2 files changed, 53 insertions(+)
+
+diff --git a/drivers/gpu/drm/drm_panel.c b/drivers/gpu/drm/drm_panel.c
+index d1e6598ea..a11093912 100644
+--- a/drivers/gpu/drm/drm_panel.c
++++ b/drivers/gpu/drm/drm_panel.c
+@@ -314,6 +314,41 @@ void drm_panel_disable(struct drm_panel *panel)
+ }
+ EXPORT_SYMBOL(drm_panel_disable);
+ 
++/**
++ * drm_panel_can_switch_mode - check whether a panel switches modes while on
++ * @panel: DRM panel
++ *
++ * Return: true if drm_panel_switch_mode() can be used with @panel.
++ */
++bool drm_panel_can_switch_mode(struct drm_panel *panel)
++{
++	return panel && panel->funcs && panel->funcs->switch_mode;
++}
++EXPORT_SYMBOL(drm_panel_can_switch_mode);
++
++/**
++ * drm_panel_switch_mode - switch an enabled panel to another mode
++ * @panel: DRM panel
++ * @mode: one of the modes the panel reported
++ *
++ * Make the panel show the following frames in @mode, without turning it off.
++ * The caller makes sure that the link to the panel suits @mode as it is.
++ *
++ * Return: 0 on success or a negative error code on failure.
++ */
++int drm_panel_switch_mode(struct drm_panel *panel,
++			  const struct drm_display_mode *mode)
++{
++	if (!drm_panel_can_switch_mode(panel))
++		return -EOPNOTSUPP;
++
++	if (!panel->enabled)
++		return -EINVAL;
++
++	return panel->funcs->switch_mode(panel, mode);
++}
++EXPORT_SYMBOL(drm_panel_switch_mode);
++
+ /**
+  * drm_panel_get_modes - probe the available display modes of a panel
+  * @panel: DRM panel
+diff --git a/include/drm/drm_panel.h b/include/drm/drm_panel.h
+index 2407bfa60..916b4c8f0 100644
+--- a/include/drm/drm_panel.h
++++ b/include/drm/drm_panel.h
+@@ -34,6 +34,7 @@ struct backlight_device;
+ struct dentry;
+ struct device_node;
+ struct drm_connector;
++struct drm_display_mode;
+ struct drm_panel_follower;
+ struct drm_panel;
+ struct display_timing;
+@@ -107,6 +108,19 @@ struct drm_panel_funcs {
+ 	 */
+ 	int (*unprepare)(struct drm_panel *panel);
+ 
++	/**
++	 * @switch_mode:
++	 *
++	 * Switch an enabled panel to another of the modes it reported, without
++	 * turning it off. The display driver calls it only for modes it can
++	 * drive over the link as it is, for instance two refresh rates of a
++	 * command mode panel that only the panel tells apart.
++	 *
++	 * This function is optional.
++	 */
++	int (*switch_mode)(struct drm_panel *panel,
++			   const struct drm_display_mode *mode);
++
+ 	/**
+ 	 * @get_modes:
+ 	 *
+@@ -336,6 +350,10 @@ void drm_panel_unprepare(struct drm_panel *panel);
+ void drm_panel_enable(struct drm_panel *panel);
+ void drm_panel_disable(struct drm_panel *panel);
+ 
++bool drm_panel_can_switch_mode(struct drm_panel *panel);
++int drm_panel_switch_mode(struct drm_panel *panel,
++			  const struct drm_display_mode *mode);
++
+ int drm_panel_get_modes(struct drm_panel *panel, struct drm_connector *connector);
+ 
+ #if defined(CONFIG_OF) && defined(CONFIG_DRM_PANEL)
+-- 
+2.56.1
+

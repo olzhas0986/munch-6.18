@@ -1,0 +1,61 @@
+From 0108362987a9e83ef2fb4f363ce5bda0d0c280ae Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 17:30:09 +0500
+Subject: [PATCH 127/143] arm64: dts: qcom: sm8250: add the DSI refgen and the
+ MDSS reset
+
+As in the 7.4 tree: the DSI PHYs take their reference from the refgen
+regulator, and the MDSS core reset clears the state the boot loader left
+from the splash screen.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250.dtsi | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250.dtsi b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+index 31e9ad539..3cef2b7fa 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+@@ -3928,6 +3928,11 @@ usb_2_hsphy: phy@88e4000 {
+ 			resets = <&gcc GCC_QUSB2PHY_SEC_BCR>;
+ 		};
+ 
++		refgen: regulator@88e7000 {
++			compatible = "qcom,sm8250-refgen-regulator";
++			reg = <0x0 0x088e7000 0x0 0x84>;
++		};
++
+ 		usb_1_qmpphy: phy@88e8000 {
+ 			compatible = "qcom,sm8250-qmp-usb3-dp-phy";
+ 			reg = <0 0x088e8000 0 0x3000>;
+@@ -4706,6 +4711,8 @@ mdss: display-subsystem@ae00000 {
+ 
+ 			iommus = <&apps_smmu 0x820 0x402>;
+ 
++			resets = <&dispcc DISP_CC_MDSS_CORE_BCR>;
++
+ 			status = "disabled";
+ 
+ 			#address-cells = <2>;
+@@ -4900,6 +4907,8 @@ mdss_dsi0: dsi@ae94000 {
+ 
+ 				phys = <&mdss_dsi0_phy>;
+ 
++				refgen-supply = <&refgen>;
++
+ 				status = "disabled";
+ 
+ 				#address-cells = <1>;
+@@ -4994,6 +5003,8 @@ mdss_dsi1: dsi@ae96000 {
+ 
+ 				phys = <&mdss_dsi1_phy>;
+ 
++				refgen-supply = <&refgen>;
++
+ 				status = "disabled";
+ 
+ 				#address-cells = <1>;
+-- 
+2.56.1
+

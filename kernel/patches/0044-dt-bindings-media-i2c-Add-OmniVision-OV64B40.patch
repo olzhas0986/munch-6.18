@@ -1,7 +1,7 @@
-From d7720784bbd69fe186b05722cf6437fede1acc87 Mon Sep 17 00:00:00 2001
+From 44402d582e1d9458fa05de219dd06f4b1bb12918 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 16:39:14 +0500
-Subject: [PATCH 044/149] dt-bindings: media: i2c: Add OmniVision OV64B40
+Subject: [PATCH 044/143] dt-bindings: media: i2c: Add OmniVision OV64B40
 
 Add the 64 MP image sensor of the main camera in the Xiaomi POCO F4.
 

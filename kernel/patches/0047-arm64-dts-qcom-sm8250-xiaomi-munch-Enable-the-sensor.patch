@@ -1,7 +1,7 @@
-From 1007812b9b9ab2824340a51ba23c0d623830b1c3 Mon Sep 17 00:00:00 2001
+From 734185dca94c8984f413f3256d25dcb368ba079b Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 17:11:12 +0500
-Subject: [PATCH 047/149] arm64: dts: qcom: sm8250-xiaomi-munch: Enable the
+Subject: [PATCH 047/143] arm64: dts: qcom: sm8250-xiaomi-munch: Enable the
  sensor processor
 
 The accelerometer, the gyroscope, the compass and the light and proximity

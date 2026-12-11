@@ -1,7 +1,7 @@
-From d2239b54c54e4ab04a779de0466c7350cb763a4a Mon Sep 17 00:00:00 2001
+From 758167e0e28ec662d4b23b43dec0b79ad932a5bd Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:06 +0500
-Subject: [PATCH 004/149] dt-bindings: display: panel: Add the panel of the
+Subject: [PATCH 004/143] dt-bindings: display: panel: Add the panel of the
  Xiaomi POCO F4
 
 It is a 1080x2400 AMOLED panel with a DSI command mode interface.

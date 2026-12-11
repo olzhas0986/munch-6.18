@@ -1,7 +1,7 @@
-From 700507dcad7333e96f92d51e96d3d96b2f8bc6de Mon Sep 17 00:00:00 2001
+From 51bd3a65f89496a48248e666613c236e9f986839 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:45:23 +0200
-Subject: [PATCH 069/149] tee: qseecom: do not let a session outlive the
+Subject: [PATCH 069/143] tee: qseecom: do not let a session outlive the
  application it names
 
 Unloading on load-session close left every client session naming that

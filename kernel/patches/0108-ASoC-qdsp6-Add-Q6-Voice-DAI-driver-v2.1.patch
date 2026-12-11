@@ -1,7 +1,7 @@
-From 3e34dfd2fd3a300cee8a3db94442258ce8fd993f Mon Sep 17 00:00:00 2001
+From a2e73328638d141daa0ffd892a7e73f7352415e5 Mon Sep 17 00:00:00 2001
 From: Stephan Gerhold <stephan@gerhold.net>
 Date: Tue, 28 Apr 2020 16:14:50 +0200
-Subject: [PATCH 108/149] ASoC: qdsp6: Add Q6 Voice DAI driver (v2.1)
+Subject: [PATCH 108/143] ASoC: qdsp6: Add Q6 Voice DAI driver (v2.1)
 
 The Q6 Voice DAI driver exposes the Q6 Voice subsystem to ASoC.
 At the moment it provides a single CS-Voice DAI with a hostless FE.

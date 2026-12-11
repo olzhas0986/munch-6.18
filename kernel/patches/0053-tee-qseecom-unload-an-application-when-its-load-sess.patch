@@ -1,7 +1,7 @@
-From 4f21e5f68c25f68eab6159705d9602de109cb832 Mon Sep 17 00:00:00 2001
+From c56009110cab0b2b0c597ec3ad6e93c6af867668 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:20:05 +0200
-Subject: [PATCH 053/149] tee: qseecom: unload an application when its load
+Subject: [PATCH 053/143] tee: qseecom: unload an application when its load
  session closes
 
 The driver already knows which applications it loaded, and a load session on

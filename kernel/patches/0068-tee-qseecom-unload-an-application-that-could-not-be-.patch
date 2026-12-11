@@ -1,7 +1,7 @@
-From fad19efa91c9f6b837f95452534c8fd33269157f Mon Sep 17 00:00:00 2001
+From a46108c2c022db620064eb8585be5f4926db257d Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:42:46 +0200
-Subject: [PATCH 068/149] tee: qseecom: unload an application that could not be
+Subject: [PATCH 068/143] tee: qseecom: unload an application that could not be
  handed to anyone
 
 Both failure paths after a successful load return without unloading. The

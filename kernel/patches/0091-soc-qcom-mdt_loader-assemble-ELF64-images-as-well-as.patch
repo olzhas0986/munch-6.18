@@ -1,7 +1,7 @@
-From 0aeea24d067d538b9bf5caaab9fc3e94290f9b4c Mon Sep 17 00:00:00 2001
+From 3890d586454ce52482a8512c1438ee1735c32cb1 Mon Sep 17 00:00:00 2001
 From: Sam Day <me@samcday.com>
 Date: Fri, 11 Sep 2026 09:31:00 +1000
-Subject: [PATCH 091/149] soc: qcom: mdt_loader: assemble ELF64 images as well
+Subject: [PATCH 091/143] soc: qcom: mdt_loader: assemble ELF64 images as well
  as ELF32
 
 The QSEECOM image path has to accept both ARM and AArch64 trusted

@@ -1,7 +1,7 @@
-From 82346430ae5408741bc6bf5ffcee1ee9740f231c Mon Sep 17 00:00:00 2001
+From 08d50850e2cf080cf7272c8f96a65335ce89e588 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 13:23:09 +0500
-Subject: [PATCH 101/149] drm/msm/dsi/phy: 7nm: do not start the PLL before a
+Subject: [PATCH 101/143] drm/msm/dsi/phy: 7nm: do not start the PLL before a
  rate is set
 
 When the DSI PHY registers its clock provider, the clock core reparents

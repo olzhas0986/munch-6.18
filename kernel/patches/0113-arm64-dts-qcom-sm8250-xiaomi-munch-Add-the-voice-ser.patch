@@ -1,7 +1,7 @@
-From 2d9e8b421a190d851153a8f9251857c979b9dd71 Mon Sep 17 00:00:00 2001
+From d0c038a555759b716909d33df867b4414a0d98c2 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:20:46 +0500
-Subject: [PATCH 113/149] arm64: dts: qcom: sm8250-xiaomi-munch: Add the voice
+Subject: [PATCH 113/143] arm64: dts: qcom: sm8250-xiaomi-munch: Add the voice
  services
 
 Describe the MVM, CVS and CVP services of the ADSP, the voice mailbox of the

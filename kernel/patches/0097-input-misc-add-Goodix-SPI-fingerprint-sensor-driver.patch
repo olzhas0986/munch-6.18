@@ -1,7 +1,7 @@
-From ac53be6eeaa4701f981aadcc119a3ec0fe8ddd61 Mon Sep 17 00:00:00 2001
+From 38781666a8db745818315eda0744a41a8cad4ada Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Fri, 7 Aug 2026 13:20:29 +0200
-Subject: [PATCH 097/149] input: misc: add Goodix SPI fingerprint sensor driver
+Subject: [PATCH 097/143] input: misc: add Goodix SPI fingerprint sensor driver
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

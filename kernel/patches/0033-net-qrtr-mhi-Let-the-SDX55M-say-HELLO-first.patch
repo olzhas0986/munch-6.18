@@ -1,7 +1,7 @@
-From 11b10245180606778ba8c88696b47acdf936495e Mon Sep 17 00:00:00 2001
+From ea924aa9901b2ffb05170a704bd1ee6729621e39 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:11 +0500
-Subject: [PATCH 033/149] net: qrtr: mhi: Let the SDX55M say HELLO first
+Subject: [PATCH 033/143] net: qrtr: mhi: Let the SDX55M say HELLO first
 
 The core sends HELLO as soon as an endpoint is registered. After that the
 external SDX55M modem of the Xiaomi POCO F4 only sometimes publishes all of

@@ -1,7 +1,7 @@
-From 37474e419c6f97563b6b327361a9bf0cf367a2bb Mon Sep 17 00:00:00 2001
+From 761d38218b81e25b0444030b70964c82fdeb39af Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:04:13 +0200
-Subject: [PATCH 074/149] firmware: qcom: scm: answer a listener before
+Subject: [PATCH 074/143] firmware: qcom: scm: answer a listener before
  abandoning it
 
 Giving up on a listener that will not settle left the application parked in TZ

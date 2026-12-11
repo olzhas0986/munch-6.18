@@ -1,7 +1,7 @@
-From 003f37b7eae4ed28f8ead99b4517494ce1bacc44 Mon Sep 17 00:00:00 2001
+From 71da91ee6f1bd305ffc7bd131a4f8b4a1be1023a Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 025/149] ASoC: qcom: sm8250: Use 96 kHz and 32 bits on the
+Subject: [PATCH 025/143] ASoC: qcom: sm8250: Use 96 kHz and 32 bits on the
  Xiaomi POCO F4
 
 The speaker protection in the DSP is tuned for this format.

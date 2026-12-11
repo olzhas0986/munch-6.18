@@ -1,7 +1,7 @@
-From 2b939e9a519c37bc6b0c1d430fa305a771ec78ef Mon Sep 17 00:00:00 2001
+From d54f43fa650832967e22a17d0ee8aec9021c2531 Mon Sep 17 00:00:00 2001
 From: Vincent Knecht <vincent.knecht@mailoo.org>
 Date: Wed, 6 Oct 2021 18:21:21 +0200
-Subject: [PATCH 110/149] ASoC: qdsp6: q6voice-dai: Add controls for voice rx
+Subject: [PATCH 110/143] ASoC: qdsp6: q6voice-dai: Add controls for voice rx
  and tx ports
 
 Add ALSA controls for voice RX and TX ports.

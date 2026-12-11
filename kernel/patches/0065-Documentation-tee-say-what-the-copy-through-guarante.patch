@@ -1,7 +1,7 @@
-From 767c1742dd118e78affdd86e0a15c376aa083fd1 Mon Sep 17 00:00:00 2001
+From a1ded47ac6c45cae5c64c3a68dd12a2bc609d820 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:49 +0200
-Subject: [PATCH 065/149] Documentation: tee: say what the copy-through
+Subject: [PATCH 065/143] Documentation: tee: say what the copy-through
  guarantee actually is
 
 The security section claimed buffers are copied through kernel-only memory "so

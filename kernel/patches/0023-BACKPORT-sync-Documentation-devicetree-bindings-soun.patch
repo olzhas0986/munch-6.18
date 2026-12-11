@@ -1,7 +1,7 @@
-From a11d91cfc7bb869490046dc215312d0d91b3cff3 Mon Sep 17 00:00:00 2001
+From 534c2a74a8a18e1cfc49e1b9a93fb8415c8b56d6 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:19:12 +0500
-Subject: [PATCH 023/149] BACKPORT: sync
+Subject: [PATCH 023/143] BACKPORT: sync
  Documentation/devicetree/bindings/sound/qcom,sm8250.yaml with the 7.4 base
 
 Taken unchanged from torvalds/linux 0d72e70dfd66 (v7.4-rc5+), so that the

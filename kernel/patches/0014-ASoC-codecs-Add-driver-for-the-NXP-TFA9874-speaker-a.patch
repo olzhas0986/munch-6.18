@@ -1,7 +1,7 @@
-From 4da5b1bf86d867ed3dbafa48fb08d4b5d568e170 Mon Sep 17 00:00:00 2001
+From d4191c6f49196306fb6ba8b8167c226c7dc873e5 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:08 +0500
-Subject: [PATCH 014/149] ASoC: codecs: Add driver for the NXP TFA9874 speaker
+Subject: [PATCH 014/143] ASoC: codecs: Add driver for the NXP TFA9874 speaker
  amplifier
 
 Two of these boosted class-D amplifiers drive the speakers of the Xiaomi

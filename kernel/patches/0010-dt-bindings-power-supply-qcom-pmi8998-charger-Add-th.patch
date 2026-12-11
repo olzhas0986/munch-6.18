@@ -1,7 +1,7 @@
-From 473fa50941ff42b10d9aca6a2a0c7aec14025600 Mon Sep 17 00:00:00 2001
+From 516375a0ea63216149d68b369bc7bd96405ec11f Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:07 +0500
-Subject: [PATCH 010/149] dt-bindings: power: supply: qcom,pmi8998-charger: Add
+Subject: [PATCH 010/143] dt-bindings: power: supply: qcom,pmi8998-charger: Add
  the fuel gauge
 
 The charger does not know the temperature of the battery if the thermistor

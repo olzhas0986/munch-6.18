@@ -1,7 +1,7 @@
-From ad7360d2c0f5fe7c4da54f49445fd74bce541240 Mon Sep 17 00:00:00 2001
+From daa5c2e9652a1108998a3dce36b7b7695a06e922 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 16:39:13 +0500
-Subject: [PATCH 041/149] dt-bindings: i2c: qcom-cci: Add the supply of the bus
+Subject: [PATCH 041/143] dt-bindings: i2c: qcom-cci: Add the supply of the bus
 
 The pull-up resistors of a camera bus are often connected to a regulator that
 is only enabled together with a sensor.

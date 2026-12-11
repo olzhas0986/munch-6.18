@@ -1,7 +1,7 @@
-From d152ea42322139fc0c78e1bd40637a89feacc4f5 Mon Sep 17 00:00:00 2001
+From 02b08d9b17e9adcd6b6e88f8bfbb002ea9f195f0 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:11 +0500
-Subject: [PATCH 038/149] arm64: dts: qcom: Add Xiaomi POCO F4
+Subject: [PATCH 038/143] arm64: dts: qcom: Add Xiaomi POCO F4
 
 The Xiaomi POCO F4 (munch) is a phone with the SM8250-AC (Snapdragon 870),
 LPDDR5 memory and an external SDX55M modem. The following works:

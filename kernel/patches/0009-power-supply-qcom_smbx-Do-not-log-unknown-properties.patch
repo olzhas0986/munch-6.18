@@ -1,7 +1,7 @@
-From 8b6406c29071a8a77f6ee4704e8de4fb62b49294 Mon Sep 17 00:00:00 2001
+From f9165261b13b1d8847a7f49c69c3d1cfa9ab71bc Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:07 +0500
-Subject: [PATCH 009/149] power: supply: qcom_smbx: Do not log unknown
+Subject: [PATCH 009/143] power: supply: qcom_smbx: Do not log unknown
  properties
 
 power_supply_is_system_supplied() asks every supply for its scope, and each

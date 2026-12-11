@@ -1,7 +1,7 @@
-From 75efc0711bdfe62d5183f8df32b58ecd1dcf8efd Mon Sep 17 00:00:00 2001
+From 566aed7763a5d3bc254ef7c0582a3a62ec199b7a Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:49 +0200
-Subject: [PATCH 066/149] tee: qseecom: describe the two struct members
+Subject: [PATCH 066/143] tee: qseecom: describe the two struct members
  kernel-doc was missing
 
 The only W=1 warnings in the build.

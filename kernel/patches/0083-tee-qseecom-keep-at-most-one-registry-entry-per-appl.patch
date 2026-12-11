@@ -1,7 +1,7 @@
-From 3dcd2113d76eac19c53f9da12be3e04f912681e1 Mon Sep 17 00:00:00 2001
+From 97839acc44ec1d75711d45ba67d6b5581d9cc6ed Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 13:01:44 +0200
-Subject: [PATCH 083/149] tee: qseecom: keep at most one registry entry per
+Subject: [PATCH 083/143] tee: qseecom: keep at most one registry entry per
  application id
 
 The registry evicted stale entries by name but resolved them by id, so an id

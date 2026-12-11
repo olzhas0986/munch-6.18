@@ -1,7 +1,7 @@
-From 43627a29e0f2fec32068b2ecf5a51f333c425e02 Mon Sep 17 00:00:00 2001
+From 86e7e84fa21ebf9af8378cf0e44b69f904cbff97 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:58:05 +0500
-Subject: [PATCH 115/149] bus: mhi: host: Add the MHI satellite for the ADSP
+Subject: [PATCH 115/143] bus: mhi: host: Add the MHI satellite for the ADSP
 
 Port the mhi_satellite driver of the Qualcomm 4.19 kernels. Over the mhi_sat
 GLINK channel the ADSP asks the host to map its memory for the modem, to

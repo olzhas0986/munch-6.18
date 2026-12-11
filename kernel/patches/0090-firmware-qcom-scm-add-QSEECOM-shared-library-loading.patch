@@ -1,7 +1,7 @@
-From 4219563bfe51c70f5f647c2470847e6417a14e01 Mon Sep 17 00:00:00 2001
+From e0b0437c9e6f4a4649f433b1c24d6f54c9480e3a Mon Sep 17 00:00:00 2001
 From: Sam Day <me@samcday.com>
 Date: Fri, 11 Sep 2026 09:31:00 +1000
-Subject: [PATCH 090/149] firmware: qcom: scm: add QSEECOM shared library
+Subject: [PATCH 090/143] firmware: qcom: scm: add QSEECOM shared library
  loading
 
 Support boot-lifetime loading of the cmnlib and cmnlib64 common

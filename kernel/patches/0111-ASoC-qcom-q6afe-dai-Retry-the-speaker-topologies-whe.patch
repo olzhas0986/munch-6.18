@@ -1,7 +1,7 @@
-From 740824fc2b852c137fea846bc41d7f2af8e8b4b5 Mon Sep 17 00:00:00 2001
+From 503e1482bfd8e0ba61be716131ca054c3aac068c Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:20:45 +0500
-Subject: [PATCH 111/149] ASoC: qcom: q6afe-dai: Retry the speaker topologies
+Subject: [PATCH 111/143] ASoC: qcom: q6afe-dai: Retry the speaker topologies
  when the port starts
 
 The DSP may still refuse commands while the driver probes; the speaker

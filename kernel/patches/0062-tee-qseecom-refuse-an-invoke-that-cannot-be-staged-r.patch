@@ -1,7 +1,7 @@
-From 99fd549db0022e3bd931b7a6e1a3606cc3232807 Mon Sep 17 00:00:00 2001
+From c60758d2cc3c9842dc3824d906808308e90c6ea5 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:31 +0200
-Subject: [PATCH 062/149] tee: qseecom: refuse an invoke that cannot be staged,
+Subject: [PATCH 062/143] tee: qseecom: refuse an invoke that cannot be staged,
  rather than sending it
 
 The patch loop skipped a buffer it could not map and carried on. That

@@ -1,7 +1,7 @@
-From ab532112677879f7b8afc03a3e3d068108a5856b Mon Sep 17 00:00:00 2001
+From 9c9cac5991278b1d5353a45b90913259d86a81b2 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:08 +0500
-Subject: [PATCH 013/149] ASoC: dt-bindings: Add NXP TFA9874
+Subject: [PATCH 013/143] ASoC: dt-bindings: Add NXP TFA9874
 
 The TFA9874 is a boosted class-D speaker amplifier with an I2S/TDM
 interface, controlled over I2C. The tuning for the board comes from a file.

@@ -1,7 +1,7 @@
-From 082b988a5c06b77ac9edda628b2b1b19b217f19b Mon Sep 17 00:00:00 2001
+From f27406184d849f5d63a6f0bf2f141c193d03d7c7 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:07 +0500
-Subject: [PATCH 011/149] dt-bindings: usb: qcom,dwc3: Add extcon
+Subject: [PATCH 011/143] dt-bindings: usb: qcom,dwc3: Add extcon
 
 The driver uses it to learn whether a USB host is connected. The device
 tree of the DragonBoard 820c already has the property.

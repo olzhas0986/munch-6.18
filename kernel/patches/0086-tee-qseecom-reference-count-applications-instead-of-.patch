@@ -1,7 +1,7 @@
-From 7dec016c654b69dbd9e06be4147999537b12af24 Mon Sep 17 00:00:00 2001
+From 463628de19ae636f1da7552f6a67648e2dac9f2a Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 18:21:38 +0200
-Subject: [PATCH 086/149] tee: qseecom: reference-count applications instead of
+Subject: [PATCH 086/143] tee: qseecom: reference-count applications instead of
  giving them an owner
 
 A load session owned the application it started, so only closing that session

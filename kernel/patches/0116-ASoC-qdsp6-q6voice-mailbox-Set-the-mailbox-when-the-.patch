@@ -1,7 +1,7 @@
-From 317b76174be59a27cdff3422c2d55a45c782e43d Mon Sep 17 00:00:00 2001
+From 915e3b9357d009384004fd0b056a323bd272948d Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:58:06 +0500
-Subject: [PATCH 116/149] ASoC: qdsp6: q6voice-mailbox: Set the mailbox when
+Subject: [PATCH 116/143] ASoC: qdsp6: q6voice-mailbox: Set the mailbox when
  the modem offers voice
 
 Like the downstream kernels, tell the ADSP about the mailbox as soon as the

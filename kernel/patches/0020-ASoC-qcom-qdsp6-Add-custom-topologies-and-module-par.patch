@@ -1,7 +1,7 @@
-From f355147b62a9679936ffadeb66c2ad6d29006b03 Mon Sep 17 00:00:00 2001
+From 2b738d22d3b7c5d0bbbf629539db35c97829d678 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 020/149] ASoC: qcom: qdsp6: Add custom topologies and module
+Subject: [PATCH 020/143] ASoC: qcom: qdsp6: Add custom topologies and module
  parameters for ports
 
 A port of the DSP can run modules of the firmware on its samples. A

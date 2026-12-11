@@ -1,7 +1,7 @@
-From bd0c42bc45e93c8dbae8b80a241a2da346776e5e Mon Sep 17 00:00:00 2001
+From b9173eefbf717235af4f2dcec55cac5e97cb0284 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:07:40 +0200
-Subject: [PATCH 060/149] tee: qseecom: drop the references the core took
+Subject: [PATCH 060/143] tee: qseecom: drop the references the core took
  before replacing a parameter
 
 TEE_IOC_SUPPL_RECV resolves any memref the caller passed and takes a reference

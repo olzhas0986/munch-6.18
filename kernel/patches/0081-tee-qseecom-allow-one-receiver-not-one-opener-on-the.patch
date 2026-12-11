@@ -1,7 +1,7 @@
-From 69dc64372f6c10761fcc1536e0799d65ed274787 Mon Sep 17 00:00:00 2001
+From 862f2a0889154148e32651c2bf7f8ad06eaf49eb Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 13:00:49 +0200
-Subject: [PATCH 081/149] tee: qseecom: allow one receiver, not one opener, on
+Subject: [PATCH 081/143] tee: qseecom: allow one receiver, not one opener, on
  the supplicant device
 
 Rejecting a second open of the privileged device enforced the single-supplicant

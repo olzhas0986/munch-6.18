@@ -1,7 +1,7 @@
-From 8c12371bc6c49130cdca93e28bea0c394fbb6103 Mon Sep 17 00:00:00 2001
+From f034c00bc83214faca9cf7d3b0fbc70696709b64 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:11 +0200
-Subject: [PATCH 059/149] firmware: qcom: scm: do not truncate the listener id
+Subject: [PATCH 059/143] firmware: qcom: scm: do not truncate the listener id
 
 It arrives as a u64 from the secure world and selects which registered listener
 services a request, so narrowing it silently is the wrong shape even though no

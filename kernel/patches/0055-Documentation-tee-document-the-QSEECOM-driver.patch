@@ -1,7 +1,7 @@
-From 5bced555e91248abb718ef0adda5f17079d4eced Mon Sep 17 00:00:00 2001
+From 23de8bffe907fa0ef2c9ec8fe00b19ea21439d9c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:18:43 +0200
-Subject: [PATCH 055/149] Documentation: tee: document the QSEECOM driver
+Subject: [PATCH 055/143] Documentation: tee: document the QSEECOM driver
 
 Describe the interface: sessions opened by application name, the four-parameter
 invoke with its address-patch descriptor, application loading and the unload on

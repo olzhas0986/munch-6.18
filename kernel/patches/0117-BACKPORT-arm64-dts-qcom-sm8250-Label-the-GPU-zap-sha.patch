@@ -1,7 +1,7 @@
-From 4a9bc7be7e019836b190237cb2c7d3610acddc4d Mon Sep 17 00:00:00 2001
+From 1c6a028ad7e8aec7bd367fa5184b153ae97db5c2 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:25:38 +0500
-Subject: [PATCH 117/149] BACKPORT: arm64: dts: qcom: sm8250: Label the GPU zap
+Subject: [PATCH 117/143] BACKPORT: arm64: dts: qcom: sm8250: Label the GPU zap
  shader node
 
 The munch DTS refers to the node by this label, as upstream does since

@@ -1,7 +1,7 @@
-From 2884dcbd0a27a1637ed78cb162e07bacf76f9109 Mon Sep 17 00:00:00 2001
+From 0dd3ecbf38cf7d2561f066050fcbb8847c4a872c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:12:50 +0200
-Subject: [PATCH 064/149] tee: qseecom: say why qcom_mdt_load() is not the
+Subject: [PATCH 064/143] tee: qseecom: say why qcom_mdt_load() is not the
  missing piece
 
 Reviewers reasonably ask why a driver handling MDT images does not call the

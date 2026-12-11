@@ -1,7 +1,7 @@
-From bf1e2aa4fc257295e35c5b04a58485bcac92783d Mon Sep 17 00:00:00 2001
+From 29459d5ad6b4dee0134da02048a8106db81b7a27 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:06 +0500
-Subject: [PATCH 002/149] dt-bindings: input: touchscreen: Add FocalTech
+Subject: [PATCH 002/143] dt-bindings: input: touchscreen: Add FocalTech
  FT3658U
 
 The FT3658U is a touchscreen controller with an SPI host interface, an I/O

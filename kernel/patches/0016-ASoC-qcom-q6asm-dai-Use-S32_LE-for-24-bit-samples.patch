@@ -1,7 +1,7 @@
-From eb4979f18cbebf911b5d71b5a4b9c77165a0ee1e Mon Sep 17 00:00:00 2001
+From 1971a33b9010205570cbd02b98c7add90e8b385b Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:08 +0500
-Subject: [PATCH 016/149] ASoC: qcom: q6asm-dai: Use S32_LE for 24 bit samples
+Subject: [PATCH 016/143] ASoC: qcom: q6asm-dai: Use S32_LE for 24 bit samples
 
 The DSP takes 24 bit samples from the upper bits of a 32 bit word. For ALSA
 that is S32_LE with 24 significant bits. S24_LE has them in the lower bits,

@@ -1,7 +1,7 @@
-From ee16fe25bb628dcb7b0815b2a41d8fade2a3533c Mon Sep 17 00:00:00 2001
+From e85a5b7b56c7deb4bbde109e2b774de964cd9f5f Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 18:37:20 +0500
-Subject: [PATCH 048/149] Input: ft3658u: Keep contacts above the minimum of
+Subject: [PATCH 048/143] Input: ft3658u: Keep contacts above the minimum of
  the Y axis
 
 The picture can start below the first line of the panel, described with

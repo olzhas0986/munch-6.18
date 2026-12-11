@@ -1,7 +1,7 @@
-From a959f28ad6efcfe5a34bcba0281c74b2d6d2422f Mon Sep 17 00:00:00 2001
+From 4d65f201d5001db1a045f2b2341eb62d0a4ae3ac Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:20:04 +0200
-Subject: [PATCH 052/149] firmware: qcom: scm: add QSEECom app shutdown
+Subject: [PATCH 052/143] firmware: qcom: scm: add QSEECom app shutdown
 
 TZ refuses to load an application that is already loaded, and nothing released
 one, so re-initialising meant rebooting. That matters because an application

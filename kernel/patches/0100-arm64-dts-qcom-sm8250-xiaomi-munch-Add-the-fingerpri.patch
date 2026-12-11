@@ -1,7 +1,7 @@
-From 0d930a31799a1f5b984d2e99f828703112fc02f3 Mon Sep 17 00:00:00 2001
+From 3d7d2d492d19c5d65ec19efb2151c51281d82169 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 18:45:10 +0500
-Subject: [PATCH 100/149] arm64: dts: qcom: sm8250-xiaomi-munch: Add the
+Subject: [PATCH 100/143] arm64: dts: qcom: sm8250-xiaomi-munch: Add the
  fingerprint reader
 
 The reader is on a bus of the secure world. Linux has its supply, its reset and

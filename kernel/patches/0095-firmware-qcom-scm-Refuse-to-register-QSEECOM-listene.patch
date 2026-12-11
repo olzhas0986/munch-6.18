@@ -1,7 +1,7 @@
-From 909f615e898f47a8760d2994f63dd200672f666c Mon Sep 17 00:00:00 2001
+From 5459faa6918c0662e0003e16535ce823592d19df Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 17:39:28 +0500
-Subject: [PATCH 095/149] firmware: qcom: scm: Refuse to register QSEECOM
+Subject: [PATCH 095/143] firmware: qcom: scm: Refuse to register QSEECOM
  listeners by default
 
 Nothing may write to the RPMB of the phone, so its listener is always refused.

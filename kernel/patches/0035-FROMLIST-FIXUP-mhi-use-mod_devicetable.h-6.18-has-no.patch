@@ -1,7 +1,7 @@
-From 40f52484a4f4b7ed6ff1c5c91b721ca6fe121aff Mon Sep 17 00:00:00 2001
+From 2ade67fbc282655559b4ceb1c1e51a59b6d8d72e Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:20:20 +0500
-Subject: [PATCH 035/149] FROMLIST-FIXUP: mhi: use mod_devicetable.h, 6.18 has
+Subject: [PATCH 035/143] FROMLIST-FIXUP: mhi: use mod_devicetable.h, 6.18 has
  no linux/device-id/
 
 Signed-off-by: olzhas0986 <kdiroljas@gmail.com>

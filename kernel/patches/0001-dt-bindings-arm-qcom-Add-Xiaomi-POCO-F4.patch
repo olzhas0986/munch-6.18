@@ -1,7 +1,7 @@
-From 08bdca9eeb147cfff5425b7e5806c4ed513a76ee Mon Sep 17 00:00:00 2001
+From 83fdff1117ebe813a92bd82da9657f84c6bc136a Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:06 +0500
-Subject: [PATCH 001/149] dt-bindings: arm: qcom: Add Xiaomi POCO F4
+Subject: [PATCH 001/143] dt-bindings: arm: qcom: Add Xiaomi POCO F4
 
 Add the compatible string of the Xiaomi POCO F4, a phone with the SM8250-AC
 (Snapdragon 870).

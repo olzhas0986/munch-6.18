@@ -1,7 +1,7 @@
-From c4982edaba5beb509946ae1b46796ccfd227c241 Mon Sep 17 00:00:00 2001
+From f168b1a79ce004c8d2bec1a1057dc4ea9be3c9b2 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:10 +0500
-Subject: [PATCH 029/149] dt-bindings: regulator: Add the modem power-on
+Subject: [PATCH 029/143] dt-bindings: regulator: Add the modem power-on
  sequence of Xiaomi phones
 
 The external SDX55M modem has to be reset through the power-on block of its

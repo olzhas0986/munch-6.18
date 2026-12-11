@@ -1,7 +1,7 @@
-From 78a0ab90f210005d64076d0e0b534fa68b2eae59 Mon Sep 17 00:00:00 2001
+From 29dc80b1b788dc671334efaf3ca216cf17257e09 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 024/149] ASoC: dt-bindings: qcom,sm8250: Add the sound card of
+Subject: [PATCH 024/143] ASoC: dt-bindings: qcom,sm8250: Add the sound card of
  the Xiaomi POCO F4
 
 Its speakers need another sample format than the other boards use.

@@ -1,7 +1,7 @@
-From c97de5e6fc049e89456df134bcf2eb0d511da701 Mon Sep 17 00:00:00 2001
+From af00fe6eadb298befa465f59ea3c31729a6421a4 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 13:13:38 +0200
-Subject: [PATCH 085/149] Documentation: tee: what qseecom does not report back
+Subject: [PATCH 085/143] Documentation: tee: what qseecom does not report back
 
 Two things a reader will otherwise learn by surprise: a MEMREF_OUTPUT comes
 back with the size that went in, because QSEECOM gives the kernel no response

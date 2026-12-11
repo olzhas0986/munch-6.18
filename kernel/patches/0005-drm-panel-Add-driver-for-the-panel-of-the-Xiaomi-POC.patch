@@ -1,7 +1,7 @@
-From 8eca8505e9cb457d15e5ee996bd5d0f076217079 Mon Sep 17 00:00:00 2001
+From fd433e18dc9e7160ae37ec17fba7e706705dd76b Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:06 +0500
-Subject: [PATCH 005/149] drm/panel: Add driver for the panel of the Xiaomi
+Subject: [PATCH 005/143] drm/panel: Add driver for the panel of the Xiaomi
  POCO F4
 
 The AMOLED panel has 1080x2400 pixels and is driven in DSI command mode

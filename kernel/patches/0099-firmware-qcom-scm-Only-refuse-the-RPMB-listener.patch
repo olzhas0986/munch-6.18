@@ -1,7 +1,7 @@
-From 946294e3b702aaa8e91a0d5b766d6608914f905b Mon Sep 17 00:00:00 2001
+From 864476f92f30800da109031a659c90897c41d601 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 18:45:09 +0500
-Subject: [PATCH 099/149] firmware: qcom: scm: Only refuse the RPMB listener
+Subject: [PATCH 099/143] firmware: qcom: scm: Only refuse the RPMB listener
 
 The file services keep their data in a directory of their own.
 

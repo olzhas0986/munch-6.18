@@ -1,7 +1,7 @@
-From db6d8357f2ee0a29be36d15320516dd422dee859 Mon Sep 17 00:00:00 2001
+From 0a4030cc0f469a385c5d5e86ed91e3e56ab9804d Mon Sep 17 00:00:00 2001
 From: pmaports <pmaports@localhost>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 027/149] bus: mhi: host: pci_generic: Add SDX55M without flash
+Subject: [PATCH 027/143] bus: mhi: host: pci_generic: Add SDX55M without flash
 
 In phones the SDX55M has no flash. It gets its secondary boot loader over
 BHI, and asks for all other images on the SAHARA channel. Once it runs, it

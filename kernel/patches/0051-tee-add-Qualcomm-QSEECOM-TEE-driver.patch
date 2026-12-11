@@ -1,7 +1,7 @@
-From 4b82ccd51f517a316bb610ef3b0b6ab9db5e53bb Mon Sep 17 00:00:00 2001
+From 6a0f931ebe6303f6a6e05317493806d79b73c29b Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:01:54 +0200
-Subject: [PATCH 051/149] tee: add Qualcomm QSEECOM TEE driver
+Subject: [PATCH 051/143] tee: add Qualcomm QSEECOM TEE driver
 
 Expose Qualcomm's QSEE trusted applications through the TEE subsystem, so an
 ordinary userspace client can open a session against one and invoke commands on

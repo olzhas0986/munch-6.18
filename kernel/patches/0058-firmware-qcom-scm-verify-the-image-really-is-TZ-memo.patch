@@ -1,7 +1,7 @@
-From 414d02a70edd301b01f4412688154c1fca5228c7 Mon Sep 17 00:00:00 2001
+From fd956580387cb56c1a0ab1534ae66fca259078c9 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:21:11 +0200
-Subject: [PATCH 058/149] firmware: qcom: scm: verify the image really is TZ
+Subject: [PATCH 058/143] firmware: qcom: scm: verify the image really is TZ
  memory
 
 qcom_scm_qseecom_app_load() documents that the image must come from a TZ memory

@@ -1,7 +1,7 @@
-From 83d32d4f50e25badb309f77b7bd1dea8cf7e4558 Mon Sep 17 00:00:00 2001
+From 70601a53e074ed4567c5e11882faadeb299fb3f1 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:09 +0500
-Subject: [PATCH 021/149] ASoC: dt-bindings: qcom,q6dsp-lpass-ports: Add
+Subject: [PATCH 021/143] ASoC: dt-bindings: qcom,q6dsp-lpass-ports: Add
  speaker protection
 
 Smart amplifiers measure the current of the speaker. The DSP uses it to

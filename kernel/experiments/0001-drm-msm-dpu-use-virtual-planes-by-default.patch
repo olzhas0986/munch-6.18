@@ -1,0 +1,34 @@
+From 8599dd00027f78ba1d8e76aa3c4b3044e8ae8c62 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 11 Dec 2026 14:51:57 +0500
+Subject: [PATCH] drm/msm/dpu: use virtual planes by default
+
+Only the four VIG pipes of SM8250 scale and convert YUV. Without virtual
+planes every DRM plane is tied to one pipe, so a scaled layer on a DMA
+pipe fails the test commit and falls back to GPU composition.
+
+This is an experiment awaiting a comparison with the default. The module
+parameter cannot be used on this phone, whose boot loader truncates the
+command line.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index ad1de4622..91194bf59 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -52,7 +52,7 @@
+ #define DPU_DEBUGFS_DIR "msm_dpu"
+ #define DPU_DEBUGFS_HWMASKNAME "hw_log_mask"
+ 
+-bool dpu_use_virtual_planes;
++bool dpu_use_virtual_planes = true;
+ module_param(dpu_use_virtual_planes, bool, 0);
+ 
+ static int dpu_kms_hw_init(struct msm_kms *kms);
+-- 
+2.56.1
+

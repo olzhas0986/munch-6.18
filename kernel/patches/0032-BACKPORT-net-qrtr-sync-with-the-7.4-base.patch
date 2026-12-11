@@ -1,7 +1,7 @@
-From c891607d38036bc10ff9bf4a4645aae47158af97 Mon Sep 17 00:00:00 2001
+From e987bb6874bd8f9e8d9be8b3139a93f67fc382d0 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:20:09 +0500
-Subject: [PATCH 032/149] BACKPORT: net: qrtr: sync with the 7.4 base
+Subject: [PATCH 032/143] BACKPORT: net: qrtr: sync with the 7.4 base
 
 Taken from torvalds/linux 0d72e70dfd66 (v7.4-rc5+): the HELLO handshake
 lives in the qrtr core there, which the SDX55M patch of munch builds on.

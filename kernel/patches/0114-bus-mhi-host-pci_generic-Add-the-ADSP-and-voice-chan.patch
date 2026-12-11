@@ -1,7 +1,7 @@
-From 66bb2f81bf33ea6c5bdb3e1bc015407504468625 Mon Sep 17 00:00:00 2001
+From a7eacb2aec3ddbebc627f7c3c7ebd8515e438cb6 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Sat, 5 Dec 2026 19:58:05 +0500
-Subject: [PATCH 114/149] bus: mhi: host: pci_generic: Add the ADSP and voice
+Subject: [PATCH 114/143] bus: mhi: host: pci_generic: Add the ADSP and voice
  channels of the SDX55
 
 The ADSP drives channels 50, 51, 70 and 71 of the modem itself with an event

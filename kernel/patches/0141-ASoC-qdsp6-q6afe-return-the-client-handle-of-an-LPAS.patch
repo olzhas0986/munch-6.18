@@ -1,0 +1,53 @@
+From 2f576dd1c48aac12345db6cdb9962c0a91540076 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 11 Dec 2026 14:51:57 +0500
+Subject: [PATCH 141/143] ASoC: qdsp6: q6afe: return the client handle of an
+ LPASS core vote
+
+The response to a vote request carries the client handle in its payload.
+q6afe_vote_lpass_core_hw() takes it for a status and never writes
+*client_handle, so the later devote is sent with a stale handle.
+
+Store the handle and return it to the caller.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ sound/soc/qcom/qdsp6/q6afe.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6afe.c b/sound/soc/qcom/qdsp6/q6afe.c
+index ba947260c..5300c25d7 100644
+--- a/sound/soc/qcom/qdsp6/q6afe.c
++++ b/sound/soc/qcom/qdsp6/q6afe.c
+@@ -386,6 +386,7 @@ struct q6afe {
+ 	wait_queue_head_t wait;
+ 	struct list_head port_list;
+ 	spinlock_t port_list_lock;
++	uint32_t vote_result;
+ };
+ 
+ struct afe_port_cmd_device_start {
+@@ -1030,8 +1031,10 @@ static int q6afe_callback(struct apr_device *adev, struct apr_resp_pkt *data)
+ 	}
+ 		break;
+ 	case AFE_CMD_RSP_REMOTE_LPASS_CORE_HW_VOTE_REQUEST:
++		/* The payload is the client handle, not a status. */
++		afe->vote_result = *(uint32_t *)data->payload;
+ 		afe->result.opcode = hdr->opcode;
+-		afe->result.status = res->status;
++		afe->result.status = 0;
+ 		wake_up(&afe->wait);
+ 		break;
+ 	default:
+@@ -2073,6 +2076,8 @@ int q6afe_vote_lpass_core_hw(struct device *dev, uint32_t hw_block_id,
+ 			       AFE_CMD_RSP_REMOTE_LPASS_CORE_HW_VOTE_REQUEST);
+ 	if (ret)
+ 		dev_err(afe->dev, "AFE failed to vote (%d)\n", hw_block_id);
++	else
++		*client_handle = afe->vote_result;
+ 
+ 
+ 	kfree(pkt);
+-- 
+2.56.1
+

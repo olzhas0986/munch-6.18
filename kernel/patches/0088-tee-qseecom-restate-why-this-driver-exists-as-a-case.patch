@@ -1,7 +1,7 @@
-From a79da3d23507d95fa6debe16fe2fba300ba05459 Mon Sep 17 00:00:00 2001
+From 1bef63bf4c72e5e14178aaaa46c1001e29c8b953 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 21:38:11 +0200
-Subject: [PATCH 088/149] tee: qseecom: restate why this driver exists as a
+Subject: [PATCH 088/143] tee: qseecom: restate why this driver exists as a
  case analysis
 
 Framing QSEECOM as the interface for platforms too old for smcinvoke invites

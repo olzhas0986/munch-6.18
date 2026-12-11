@@ -1,7 +1,7 @@
-From a60a4731c555233a77786a2f3862e12737cdf547 Mon Sep 17 00:00:00 2001
+From f4327dfd27cf6f80ba589cf744348cbddfa14533 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 13:20:06 +0500
-Subject: [PATCH 003/149] Input: Add driver for the FocalTech FT3658U
+Subject: [PATCH 003/143] Input: Add driver for the FocalTech FT3658U
  touchscreen
 
 Add a driver for the touchscreen controller of the Xiaomi POCO F4. It

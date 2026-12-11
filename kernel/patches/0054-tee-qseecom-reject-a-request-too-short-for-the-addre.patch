@@ -1,7 +1,7 @@
-From 95a08fdfff7dffe6428a615575c2def06787e427 Mon Sep 17 00:00:00 2001
+From 1c6b03fbd1a26033db1527d1053075905ce3bfd1 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:15:37 +0200
-Subject: [PATCH 054/149] tee: qseecom: reject a request too short for the
+Subject: [PATCH 054/143] tee: qseecom: reject a request too short for the
  address it must carry
 
 The address-patch descriptor names an offset into the request to write a

@@ -1,0 +1,53 @@
+From 7766b4181c6662be392299e53be750d68e0149a2 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 16:08:41 +0500
+Subject: [PATCH 122/143] net: qrtr: use struct sockaddr of 6.18 in the 7.4
+ backport
+
+struct sockaddr_unsized and the proto_ops bind/connect prototypes that take
+it are v7.x only. The qrtr code only casts the pointer to sockaddr_qrtr.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ net/qrtr/af_qrtr.c | 4 ++--
+ net/qrtr/ns.c      | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/net/qrtr/af_qrtr.c b/net/qrtr/af_qrtr.c
+index 52ad7dfe3..47deb7af2 100644
+--- a/net/qrtr/af_qrtr.c
++++ b/net/qrtr/af_qrtr.c
+@@ -936,7 +936,7 @@ static int qrtr_autobind(struct socket *sock)
+ }
+ 
+ /* Bind socket to specified sockaddr. */
+-static int qrtr_bind(struct socket *sock, struct sockaddr_unsized *saddr, int len)
++static int qrtr_bind(struct socket *sock, struct sockaddr *saddr, int len)
+ {
+ 	DECLARE_SOCKADDR(struct sockaddr_qrtr *, addr, saddr);
+ 	struct qrtr_sock *ipc = qrtr_sk(sock->sk);
+@@ -1201,7 +1201,7 @@ static int qrtr_recvmsg(struct socket *sock, struct msghdr *msg,
+ 	return rc;
+ }
+ 
+-static int qrtr_connect(struct socket *sock, struct sockaddr_unsized *saddr,
++static int qrtr_connect(struct socket *sock, struct sockaddr *saddr,
+ 			int len, int flags)
+ {
+ 	DECLARE_SOCKADDR(struct sockaddr_qrtr *, addr, saddr);
+diff --git a/net/qrtr/ns.c b/net/qrtr/ns.c
+index 820957322..51a5aa0ac 100644
+--- a/net/qrtr/ns.c
++++ b/net/qrtr/ns.c
+@@ -734,7 +734,7 @@ int qrtr_ns_init(void)
+ 	sq.sq_port = QRTR_PORT_CTRL;
+ 	qrtr_ns.local_node = sq.sq_node;
+ 
+-	ret = kernel_bind(qrtr_ns.sock, (struct sockaddr_unsized *)&sq, sizeof(sq));
++	ret = kernel_bind(qrtr_ns.sock, (struct sockaddr *)&sq, sizeof(sq));
+ 	if (ret < 0) {
+ 		pr_err("failed to bind to socket\n");
+ 		goto err_wq;
+-- 
+2.56.1
+

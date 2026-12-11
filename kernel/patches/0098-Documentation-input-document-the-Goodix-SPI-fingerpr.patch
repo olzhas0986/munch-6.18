@@ -1,7 +1,7 @@
-From fd73fe9caa50100b179b0327253261ec0ba8a2b7 Mon Sep 17 00:00:00 2001
+From fc55ecd0eb6168459c47c82a7b32b748ad533f61 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Fri, 7 Aug 2026 13:20:29 +0200
-Subject: [PATCH 098/149] Documentation: input: document the Goodix SPI
+Subject: [PATCH 098/143] Documentation: input: document the Goodix SPI
  fingerprint sensor driver
 
 Describe what the driver owns and what it deliberately does not: the supply,

@@ -1,7 +1,7 @@
-From 09934dccf4602bab04a961b51d0ccf09159c26a7 Mon Sep 17 00:00:00 2001
+From ed7cb6b26b6e7571f88698d1ee8cd217f530a3d2 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:01:54 +0200
-Subject: [PATCH 050/149] firmware: qcom: scm: add QSEECom app loading and
+Subject: [PATCH 050/143] firmware: qcom: scm: add QSEECom app loading and
  listener services
 
 The SCM layer already knows how to look up a loaded QSEE application and send

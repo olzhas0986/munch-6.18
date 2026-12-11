@@ -1,7 +1,7 @@
-From cd9c2dd43e718bc0466e1c120422f039258097f6 Mon Sep 17 00:00:00 2001
+From b58abc7e26e37a345c6ee6a6054ddb1822255b91 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 12:40:23 +0200
-Subject: [PATCH 078/149] soc: qcom: mdt_loader: assemble an image as one
+Subject: [PATCH 078/143] soc: qcom: mdt_loader: assemble an image as one
  contiguous blob
 
 qcom_mdt_load() answers the remoteproc question: take an mdt and its segments

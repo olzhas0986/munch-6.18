@@ -1,7 +1,7 @@
-From 508b7e1f067b013abfd366ff896a13261424dde5 Mon Sep 17 00:00:00 2001
+From 12ba596d8dbf3b5e73a16bb91523634898350371 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 11:01:11 +0200
-Subject: [PATCH 070/149] tee: qseecom: use the facilities the kernel already
+Subject: [PATCH 070/143] tee: qseecom: use the facilities the kernel already
  has
 
 memchr_inv() for the all-zero UUID check, secs_to_jiffies() for a timeout

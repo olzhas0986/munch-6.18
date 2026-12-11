@@ -1,7 +1,7 @@
-From 5a062e545ae515f30c7ce78ab267a63e486d3d57 Mon Sep 17 00:00:00 2001
+From 9fe02d456815c07f506b82a2b452d93e39fb5b54 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 10:41:41 +0200
-Subject: [PATCH 067/149] tee: qseecom: record that the image layout was
+Subject: [PATCH 067/143] tee: qseecom: record that the image layout was
  tested, not inferred
 
 Assembling the same files by p_offset and loading them, with an identical mdt

@@ -1,7 +1,7 @@
-From 1d44ba89d2442d06056c82ef6707078708f40889 Mon Sep 17 00:00:00 2001
+From dbc76398d2cdf3516d756c2bbb7ef122b0cd0185 Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Fri, 4 Dec 2026 16:39:14 +0500
-Subject: [PATCH 043/149] i2c: qcom-cci: Enable the supply of the bus
+Subject: [PATCH 043/143] i2c: qcom-cci: Enable the supply of the bus
 
 The pull-up resistors of the bus can hang on the I/O supply of a camera sensor.
 Other devices on the bus, such as the driver of the lens, do not know this

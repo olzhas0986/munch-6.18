@@ -1,7 +1,7 @@
-From bd769e8d13b56db2dcd1288f05f9a9778bd23363 Mon Sep 17 00:00:00 2001
+From 17e7b1abaf4587738114129302be90b99725e8e8 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Dawid=20Wr=C3=B3bel?= <me@dawidwrobel.com>
 Date: Mon, 3 Aug 2026 02:42:40 +0200
-Subject: [PATCH 057/149] tee: qseecom: require CAP_SYS_ADMIN to open the
+Subject: [PATCH 057/143] tee: qseecom: require CAP_SYS_ADMIN to open the
  privileged device
 
 The privileged device loads code into the secure world and registers the

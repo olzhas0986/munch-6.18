@@ -1,7 +1,7 @@
-From b8290f6de95127b8ebf09119e69d500cb54cbbd8 Mon Sep 17 00:00:00 2001
+From f82dfac1b19098507e39dc2c416eab737a066fed Mon Sep 17 00:00:00 2001
 From: olzhas0986 <kdiroljas@gmail.com>
 Date: Wed, 9 Dec 2026 15:35:17 +0500
-Subject: [PATCH 118/149] BACKPORT: devres: add the devm_*_obj() typed
+Subject: [PATCH 118/143] BACKPORT: devres: add the devm_*_obj() typed
  allocation helpers
 
 Taken from torvalds/linux 0d72e70dfd66 (v7.4-rc5+). 6.18 already has

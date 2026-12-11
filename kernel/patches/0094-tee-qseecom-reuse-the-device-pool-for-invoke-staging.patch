@@ -1,7 +1,7 @@
-From 7888381791905e7b75caa5074ec149cff0bf62b5 Mon Sep 17 00:00:00 2001
+From d0d248b7f7c99954e24a994b4ec698e234f129a5 Mon Sep 17 00:00:00 2001
 From: Sam Day <me@samcday.com>
 Date: Sun, 13 Sep 2026 14:13:03 +1000
-Subject: [PATCH 094/149] tee: qseecom: reuse the device pool for invoke
+Subject: [PATCH 094/143] tee: qseecom: reuse the device pool for invoke
  staging
 
 Sargo fingerprint initialization can complete successfully but be followed

@@ -1,7 +1,7 @@
-From e15e76854dedd5cf34ce72e532900772d4ccc8bb Mon Sep 17 00:00:00 2001
+From 303b6dcda18ef1aee52583f7fa1facbf42cf4316 Mon Sep 17 00:00:00 2001
 From: Casey Connolly <casey.connolly@linaro.org>
 Date: Thu, 3 Dec 2026 14:39:07 +0500
-Subject: [PATCH 006/149] dt-bindings: power: supply: qcom,pmi8998-charger: add
+Subject: [PATCH 006/143] dt-bindings: power: supply: qcom,pmi8998-charger: add
  SMB5 PMICs
 
 Add compatible strings for PM7250B and PM8150B, which contain the SMB5

@@ -1,7 +1,7 @@
-From c87a4168086f96acce1a81763d5a5a1a279ce457 Mon Sep 17 00:00:00 2001
+From c79cd273a8517f45233fc3b7bde86a35f7c7e023 Mon Sep 17 00:00:00 2001
 From: Stephan Gerhold <stephan@gerhold.net>
 Date: Tue, 28 Apr 2020 16:11:53 +0200
-Subject: [PATCH 106/149] ASoC: qdsp6: Add driver for Q6 Core Voice Stream
+Subject: [PATCH 106/143] ASoC: qdsp6: Add driver for Q6 Core Voice Stream
  (q6cvs)
 
 This is just a stub for now. Later this would be used for features
