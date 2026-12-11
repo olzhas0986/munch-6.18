@@ -1,0 +1,6 @@
+out/
+*.img
+*.cpio
+*.gz
+ramdisk/
+vfs/

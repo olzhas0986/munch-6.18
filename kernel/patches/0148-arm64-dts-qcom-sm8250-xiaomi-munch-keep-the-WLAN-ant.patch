@@ -1,0 +1,44 @@
+From bab5b1610c552c44d5fb8847008d426c2e567a23 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 11 Dec 2026 14:51:57 +0500
+Subject: [PATCH 148/149] arm64: dts: qcom: sm8250-xiaomi-munch: keep the WLAN
+ antenna supply on
+
+LDO16 of PMIC A supplies the antenna front end of the QCA6390
+(vdd-wlan-3antenna in the stock device tree). The power sequencer has no
+supply for it, so keep the regulator always on.
+
+An effect on scan results was not observed; signal strength and
+throughput have not been compared yet.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts b/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
+index a0c205a90..316a413bb 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
+@@ -462,6 +462,18 @@ vreg_l14a_1p88: ldo14 {
+ 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+ 		};
+ 
++		/*
++		 * Antenna front end of the QCA6390 (vdd-wlan-3antenna in the stock tree).
++		 * The power sequencer has no supply for it: keep it on.
++		 */
++		vreg_l16a_3p0: ldo16 {
++			regulator-name = "vreg_l16a_3p0";
++			regulator-min-microvolt = <3024000>;
++			regulator-max-microvolt = <3304000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++			regulator-always-on;
++		};
++
+ 		vreg_l17a_3p0: ldo17 {
+ 			regulator-name = "vreg_l17a_3p0";
+ 			regulator-min-microvolt = <2496000>;
+-- 
+2.56.1
+

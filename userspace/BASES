@@ -1,0 +1,3 @@
+drm_hwcomposer https://android.googlesource.com/platform/external/drm_hwcomposer 54fc5ed35dba039b01500509af88c7b3384362ef
+minigbm https://android.googlesource.com/platform/external/minigbm 455b7456397dff01443584b09e2fd594079e905c
+mesa https://gitlab.freedesktop.org/mesa/mesa fec8830e9c94b1d67f3d8469467d5529fb2978cd (unpatched)

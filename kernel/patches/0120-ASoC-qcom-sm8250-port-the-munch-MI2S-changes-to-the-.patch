@@ -1,0 +1,157 @@
+From ac5de1fc035b8a3d485e5d8ea5eb01484adfa210 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 15:45:03 +0500
+Subject: [PATCH 120/149] ASoC: qcom: sm8250: port the munch MI2S changes to
+ the 6.18 driver
+
+Replaces the v7.4 sm8250.c backport, which needs newer LPASS port ids and
+the three-argument SoundWire helpers of v7.4. On the 6.18 driver this
+carries over what munch adds (patches 0016 and 0022 of the mainline
+series):
+
+- the bit clock of an MI2S dai is set from the stream rate and format,
+  for every codec dai of the link, and switched off again on shutdown;
+- the xiaomi,munch-sndcard compatible runs MI2S at 96 kHz, S32_LE, the
+  format the speaker protection of the DSP is tuned for.
+
+Only the primary, secondary and tertiary MI2S ports exist in 6.18.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ sound/soc/qcom/sm8250.c | 51 ++++++++++++++++++++---------------------
+ 1 file changed, 25 insertions(+), 26 deletions(-)
+
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+index 54028b7f6..28300fa42 100644
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -22,6 +22,7 @@ struct sm8250_snd_data {
+ 	snd_pcm_format_t mi2s_format;
+ 	bool stream_prepared[AFE_PORT_MAX];
+ 	struct snd_soc_card *card;
++	struct sdw_stream_runtime *sruntime[AFE_PORT_MAX];
+ 	struct snd_soc_jack jack;
+ 	struct snd_soc_jack usb_offload_jack;
+ 	bool usb_offload_jack_setup;
+@@ -40,16 +41,6 @@ static int sm8250_snd_init(struct snd_soc_pcm_runtime *rtd)
+ 	case USB_RX:
+ 		return qcom_snd_usb_offload_jack_setup(rtd, &data->usb_offload_jack,
+ 						       &data->usb_offload_jack_setup);
+-	case RX_CODEC_DMA_RX_0:
+-		/*
+-		 * The RX macro digital gain goes up to +40 dB. Userspace that
+-		 * maps full volume to the top of the range (PipeWire, PulseAudio)
+-		 * would clip there, so stop the interpolator gains at 0 dB.
+-		 */
+-		snd_soc_limit_volume(rtd->card, "RX_RX0 Digital Volume", 84);
+-		snd_soc_limit_volume(rtd->card, "RX_RX1 Digital Volume", 84);
+-		snd_soc_limit_volume(rtd->card, "RX_RX2 Digital Volume", 84);
+-		fallthrough;
+ 	default:
+ 		return qcom_snd_wcd_jack_setup(rtd, &data->jack, &data->jack_setup);
+ 	}
+@@ -76,14 +67,6 @@ static int sm8250_mi2s_clk_id(struct snd_soc_dai *cpu_dai)
+ 		return Q6AFE_LPASS_CLK_ID_SEC_MI2S_IBIT;
+ 	case TERTIARY_MI2S_RX:
+ 		return Q6AFE_LPASS_CLK_ID_TER_MI2S_IBIT;
+-	case QUINARY_MI2S_RX:
+-		return Q6AFE_LPASS_CLK_ID_QUI_MI2S_IBIT;
+-	case SENARY_MI2S_RX:
+-		return Q6AFE_LPASS_CLK_ID_SEN_MI2S_IBIT;
+-	case LPI_MI2S_RX_0:
+-		return Q6AFE_LPASS_CLK_ID_INT0_MI2S_IBIT;
+-	case LPI_MI2S_TX_3:
+-		return Q6AFE_LPASS_CLK_ID_INT3_MI2S_IBIT;
+ 	default:
+ 		return -EINVAL;
+ 	}
+@@ -140,22 +123,38 @@ static void sm8250_snd_shutdown(struct snd_pcm_substream *substream)
+ {
+ 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
++	struct sm8250_snd_data *data = snd_soc_card_get_drvdata(rtd->card);
++	struct sdw_stream_runtime *sruntime = qcom_snd_sdw_get_stream(substream);
++
+ 	int clk_id = sm8250_mi2s_clk_id(cpu_dai);
+ 
+-	qcom_snd_sdw_shutdown(substream);
++	data->sruntime[cpu_dai->id] = NULL;
++	sdw_release_stream(sruntime);
+ 
+ 	/* The DSP counts the users of the clock */
+ 	if (clk_id >= 0)
+ 		snd_soc_dai_set_sysclk(cpu_dai, clk_id, 0, substream->stream);
+ }
+ 
++static int sm8250_snd_hw_params(struct snd_pcm_substream *substream,
++				struct snd_pcm_hw_params *params)
++{
++	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
++	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
++	struct sm8250_snd_data *pdata = snd_soc_card_get_drvdata(rtd->card);
++
++	return qcom_snd_sdw_hw_params(substream, params, &pdata->sruntime[cpu_dai->id]);
++}
++
+ static int sm8250_snd_prepare(struct snd_pcm_substream *substream)
+ {
+ 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 	struct sm8250_snd_data *data = snd_soc_card_get_drvdata(rtd->card);
++	struct sdw_stream_runtime *sruntime = data->sruntime[cpu_dai->id];
+ 
+-	return qcom_snd_sdw_prepare(substream, &data->stream_prepared[cpu_dai->id]);
++	return qcom_snd_sdw_prepare(substream, sruntime,
++				    &data->stream_prepared[cpu_dai->id]);
+ }
+ 
+ static int sm8250_snd_hw_free(struct snd_pcm_substream *substream)
+@@ -163,13 +162,16 @@ static int sm8250_snd_hw_free(struct snd_pcm_substream *substream)
+ 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
+ 	struct sm8250_snd_data *data = snd_soc_card_get_drvdata(rtd->card);
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
++	struct sdw_stream_runtime *sruntime = data->sruntime[cpu_dai->id];
+ 
+-	return qcom_snd_sdw_hw_free(substream, &data->stream_prepared[cpu_dai->id]);
++	return qcom_snd_sdw_hw_free(substream, sruntime,
++				    &data->stream_prepared[cpu_dai->id]);
+ }
+ 
+ static const struct snd_soc_ops sm8250_be_ops = {
+ 	.startup = sm8250_snd_startup,
+ 	.shutdown = sm8250_snd_shutdown,
++	.hw_params = sm8250_snd_hw_params,
+ 	.hw_free = sm8250_snd_hw_free,
+ 	.prepare = sm8250_snd_prepare,
+ };
+@@ -196,13 +198,13 @@ static int sm8250_platform_probe(struct platform_device *pdev)
+ 	struct device *dev = &pdev->dev;
+ 	int ret;
+ 
+-	card = devm_kzalloc_obj(dev, *card);
++	card = devm_kzalloc(dev, sizeof(*card), GFP_KERNEL);
+ 	if (!card)
+ 		return -ENOMEM;
+ 
+ 	card->owner = THIS_MODULE;
+ 	/* Allocate the private data */
+-	data = devm_kzalloc_obj(dev, *data);
++	data = devm_kzalloc(dev, sizeof(*data), GFP_KERNEL);
+ 	if (!data)
+ 		return -ENOMEM;
+ 
+@@ -229,11 +231,8 @@ static int sm8250_platform_probe(struct platform_device *pdev)
+ static const struct of_device_id snd_sm8250_dt_match[] = {
+ 	{ .compatible = "fairphone,fp4-sndcard", .data = "sm7225" },
+ 	{ .compatible = "fairphone,fp5-sndcard", .data = "qcm6490" },
+-	{ .compatible = "motorola,dubai-sndcard", .data = "sm7325" },
+-	{ .compatible = "qcom,qrb2210-sndcard", .data = "qcm2290" },
+ 	{ .compatible = "qcom,qrb4210-rb2-sndcard", .data = "sm4250" },
+ 	{ .compatible = "qcom,qrb5165-rb5-sndcard", .data = "sm8250" },
+-	{ .compatible = "qcom,sdm660-sndcard", .data = "sdm660" },
+ 	{ .compatible = "qcom,sm8250-sndcard", .data = "sm8250" },
+ 	{ .compatible = "xiaomi,munch-sndcard", .data = "sm8250" },
+ 	{}
+-- 
+2.56.1
+

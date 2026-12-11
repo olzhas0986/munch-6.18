@@ -1,0 +1,119 @@
+# Boot script for debug boots of the ACK kernel, passed as
+# androidboot.init_rc. With ro.boot.init_rc set, init parses only this
+# file, so import everything it would load on its own first.
+import /system/etc/init/hw/init.rc
+import /system/etc/init
+import /system_ext/etc/init
+import /vendor/etc/init
+import /odm/etc/init
+import /product/etc/init
+import /proc/device-tree/munchdbg/hwc
+import /proc/device-tree/munchdbg/vendor
+
+# Copies logcat, dmesg and state snapshots into the decrypted /data
+# (/data/local/tmp/munchlog/bootN), readable from the stock Android after the
+# debug boot reboots.
+service munchlog /system/bin/sh /proc/device-tree/munchdbg/sh
+    user root
+    group root shell log readproc system
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
+on post-fs-data
+    start munchlog
+
+# Open graphics stack under test: bind mounts from /data over /vendor
+# (debug/munchgfx.sh, files pushed by scripts/gfx-push.sh).
+service munchgfx /system/bin/sh /proc/device-tree/munchdbg/gfx
+    user root
+    group root
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
+on early-boot
+    exec_start munchgfx
+
+# Wi-Fi on ath11k (debug/munchwifi.sh): the factory MAC for wlan0. The stock libwifi-hal
+# loads the downstream driver by writing ON to /dev/wlan unless wlan.driver.status is "ok";
+# ath11k is built in and already loaded, which is what that property says.
+service munchwifi /system/bin/sh /proc/device-tree/munchdbg/wifi
+    user root
+    group root
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
+# SDX55M modem (debug/munchmodem.sh): bind mhi-pci-generic again once /vendor has the
+# firmware, serve the boot images and the NV over Sahara, put the modem online.
+service munchmodem /system/bin/sh /proc/device-tree/munchdbg/modem
+    user root
+    group root
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
+# Sound card (debug/munchaudio.sh): audio DSP and speaker amplifiers, once /vendor and /data
+# have their firmware.
+service munchaudio /system/bin/sh /proc/device-tree/munchdbg/audio
+    user root
+    group root
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
+on post-fs-data
+    start munchaudio
+    start munchwifi
+    start munchmodem
+    setprop wlan.driver.status ok
+
+# The stock libwifi-hal (QTI) writes ON/OFF into /dev/wlan, the control node of the
+# downstream driver, and fails the Wi-Fi HAL start ("Failed to access driver state control
+# param") when it is missing. ath11k is always loaded: a plain file takes the writes.
+on early-init
+    write /dev/wlan ""
+    chown wifi wifi /dev/wlan
+    chmod 0660 /dev/wlan
+
+on early-init
+    # vendor.lineage.health (charging control) only knows the downstream sysfs files
+    # (battery/input_suspend, battery_charging_enabled, qcom-battery/...); qcom_smbx has the
+    # mainline power_supply ABI instead, so the service exits, while system_server waits for
+    # it forever because the VINTF manifest declares it. Hide the declaration.
+    mkdir /mnt/munchdbg 0755 root root
+    write /mnt/munchdbg/empty.xml "<manifest version='1.0' type='device'/>"
+    chmod 0644 /mnt/munchdbg/empty.xml
+    mount none /mnt/munchdbg/empty.xml /vendor/etc/vintf/manifest/vendor.lineage.health-service.default.xml bind
+    # The Codec2 stores of QTI (msm_vidc ioctls; mainline has venus) and Dolby (crashes in
+    # listComponents) never answer, and the codec list generator waits for every declared
+    # store: mediaserver, then StorageManagerService (handleSystemReady asks for the codec
+    # list) hang, and /sdcard is never mounted. The software store stays declared by the
+    # framework manifest.
+    mount none /mnt/munchdbg/empty.xml /vendor/etc/vintf/manifest/c2_manifest_vendor.xml bind
+    mount none /mnt/munchdbg/empty.xml /vendor/etc/vintf/manifest/vendor.dolby.media.c2@1.0-service.xml bind
+    # The QTI Wi-Fi vendor HAL (libwifi-hal-qcom) aborts in wifi_initialize on ath11k (UBSan
+    # sub-overflow in derive_bridge_ap_support, parsing the interface combinations) and
+    # wants the cld80211 family of the downstream driver. Without a declared IWifi the
+    # framework runs Wi-Fi through wificond and wpa_supplicant (nl80211 only); the service
+    # itself is stopped by munchvendor.rc.
+    mount none /mnt/munchdbg/empty.xml /vendor/etc/vintf/manifest/android.hardware.wifi-service.xml bind
+
+# A/B of the GPU clock from adb without root: setprop debug.munch.gpu_min 670000000
+on property:debug.munch.gpu_min=*
+    write /sys/class/devfreq/3d00000.gpu/min_freq ${debug.munch.gpu_min}
+
+# Let the modem shut down before a reboot (debug/munchmodem.sh)
+on shutdown
+    exec u:r:shell:s0 root root -- /system/bin/sh /proc/device-tree/munchdbg/modem shutdown
+
+# Sound tests from adb without root: /dev/snd is system:audio and adb shell is not in the audio
+# group. setprop debug.munch.audiotest <n> runs the script as shell with that group added.
+on property:debug.munch.audiotest=*
+    exec u:r:shell:s0 shell shell audio -- /system/bin/sh /data/local/tmp/munch-audio/test.sh
+
+# Flashlight: the camera provider (hal/torch, in place of CamX) writes the LED as cameraserver.
+on boot
+    chown cameraserver camera /sys/class/leds/white:torch/brightness
+    chmod 0664 /sys/class/leds/white:torch/brightness

@@ -1,0 +1,38 @@
+# Open graphics HALs instead of the QTI display ones; imported by munchlog.rc.
+#   composer: drm_hwcomposer (AIDL composer3), over the QTI composer-service binary
+#   allocator: minigbm (AIDL IAllocator V2), over the QTI allocator-service binary
+#   mapper:    minigbm stable-c IMapper 5 (mapper.minigbm.so) and gralloc0 module
+#              (gralloc.minigbm_msm.so, used by Mesa), merged into /vendor/lib64/hw
+# The binaries come from /data by munchgfx (early-boot), but the VINTF fragments must
+# change before servicemanager starts, long before /data is up: write them into the /mnt
+# tmpfs of first-stage init and bind them over the QTI fragments.
+# MUNCHHWC=0 scripts/mkboot.sh leaves this file out.
+on early-init
+    mkdir /mnt/munchgfx 0755 root root
+    write /mnt/munchgfx/composer.xml "<manifest version='1.0' type='device'><hal format='aidl'><name>android.hardware.graphics.composer3</name><version>4</version><fqname>IComposer/default</fqname></hal></manifest>"
+    write /mnt/munchgfx/allocator.xml "<manifest version='1.0' type='device'><hal format='aidl'><name>android.hardware.graphics.allocator</name><version>2</version><fqname>IAllocator/default</fqname></hal></manifest>"
+    write /mnt/munchgfx/mapper.xml "<manifest version='1.0' type='device'><hal format='native'><name>mapper</name><version>5.0</version><interface><instance>minigbm</instance></interface></hal></manifest>"
+    chmod 0644 /mnt/munchgfx/composer.xml
+    chmod 0644 /mnt/munchgfx/allocator.xml
+    chmod 0644 /mnt/munchgfx/mapper.xml
+    mount none /mnt/munchgfx/composer.xml /vendor/etc/vintf/manifest/vendor.qti.hardware.display.composer-service.xml bind
+    mount none /mnt/munchgfx/allocator.xml /vendor/etc/vintf/manifest/vendor.qti.hardware.display.allocator-service.xml bind
+    mount none /mnt/munchgfx/mapper.xml /vendor/etc/vintf/manifest/android.hardware.graphics.mapper-impl-qti-display.xml bind
+    # libhardware loads gralloc.<ro.hardware.gralloc>.so: Mesa's CrOS gralloc backend.
+    setprop ro.hardware.gralloc minigbm_msm
+    # simpledrm was card0 and is gone once msm takes over: drm_hwcomposer stops its
+    # /dev/dri/card% scan at the first missing card and would fall back to a headless display.
+    setprop vendor.hwc.drm.device /dev/dri/card1
+    # The DPU gives each CRTC (DSI, DP) a primary and a cursor plane, all of them full pipes;
+    # drm_hwcomposer only takes its primary and the overlays: 5 of the 8 pipes.
+    setprop vendor.hwc.drm.use_cursor_planes 1
+
+# init.qcom.rc starts the allocator on post-fs, before /data and munchgfx: stop it there
+# (actions of a trigger run in parse order, this file comes last) and start it again once
+# munchgfx has put the minigbm binary in place (munchlog.rc runs munchgfx on early-boot,
+# before the actions of the files it imports).
+on post-fs
+    stop vendor.qti.hardware.display.allocator
+
+on early-boot
+    start vendor.qti.hardware.display.allocator

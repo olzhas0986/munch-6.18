@@ -1,0 +1,56 @@
+From 5a3f2d9a328c4faccc35007cdd226c9427f3be9a Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 16:44:45 +0500
+Subject: [PATCH 129/149] arm64: dts: qcom: sm8250: add the UFS inline crypto
+ engine
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ .../bindings/crypto/qcom,inline-crypto-engine.yaml    |  1 +
+ arch/arm64/boot/dts/qcom/sm8250.dtsi                  | 11 +++++++++++
+ 2 files changed, 12 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/crypto/qcom,inline-crypto-engine.yaml b/Documentation/devicetree/bindings/crypto/qcom,inline-crypto-engine.yaml
+index 08fe6a707..f47adcd1e 100644
+--- a/Documentation/devicetree/bindings/crypto/qcom,inline-crypto-engine.yaml
++++ b/Documentation/devicetree/bindings/crypto/qcom,inline-crypto-engine.yaml
+@@ -17,6 +17,7 @@ properties:
+           - qcom,sa8775p-inline-crypto-engine
+           - qcom,sc7180-inline-crypto-engine
+           - qcom,sc7280-inline-crypto-engine
++          - qcom,sm8250-inline-crypto-engine
+           - qcom,sm8450-inline-crypto-engine
+           - qcom,sm8550-inline-crypto-engine
+           - qcom,sm8650-inline-crypto-engine
+diff --git a/arch/arm64/boot/dts/qcom/sm8250.dtsi b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+index c6eaccc3c..31e9ad539 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+@@ -2553,6 +2553,8 @@ ufs_mem_hc: ufshc@1d84000 {
+ 					<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_UFS_MEM_CFG 0>;
+ 			interconnect-names = "ufs-ddr", "cpu-ufs";
+ 
++			qcom,ice = <&ice>;
++
+ 			status = "disabled";
+ 
+ 			ufs_opp_table: opp-table {
+@@ -2584,6 +2586,15 @@ opp-300000000 {
+ 			};
+ 		};
+ 
++		ice: crypto@1d90000 {
++			compatible = "qcom,sm8250-inline-crypto-engine",
++				     "qcom,inline-crypto-engine";
++			reg = <0 0x01d90000 0 0x8000>;
++			clocks = <&gcc GCC_UFS_PHY_ICE_CORE_CLK>;
++			/* ICE sits in the UFS power domain */
++			power-domains = <&gcc UFS_PHY_GDSC>;
++		};
++
+ 		ufs_mem_phy: phy@1d87000 {
+ 			compatible = "qcom,sm8250-qmp-ufs-phy";
+ 			reg = <0 0x01d87000 0 0x1000>;
+-- 
+2.56.1
+

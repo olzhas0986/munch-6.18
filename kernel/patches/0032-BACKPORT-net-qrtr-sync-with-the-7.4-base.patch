@@ -1,0 +1,589 @@
+From c891607d38036bc10ff9bf4a4645aae47158af97 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 15:20:09 +0500
+Subject: [PATCH 032/149] BACKPORT: net: qrtr: sync with the 7.4 base
+
+Taken from torvalds/linux 0d72e70dfd66 (v7.4-rc5+): the HELLO handshake
+lives in the qrtr core there, which the SDX55M patch of munch builds on.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ net/qrtr/af_qrtr.c | 142 +++++++++++++++++++++++++++++++++++++++++----
+ net/qrtr/mhi.c     |  12 +++-
+ net/qrtr/ns.c      |  83 +++++++-------------------
+ net/qrtr/qrtr.h    |   2 +
+ net/qrtr/smd.c     |   2 +-
+ net/qrtr/tun.c     |   2 +-
+ 6 files changed, 166 insertions(+), 77 deletions(-)
+
+diff --git a/net/qrtr/af_qrtr.c b/net/qrtr/af_qrtr.c
+index 2c009793f..45cb8e8c3 100644
+--- a/net/qrtr/af_qrtr.c
++++ b/net/qrtr/af_qrtr.c
+@@ -9,6 +9,7 @@
+ #include <linux/termios.h>	/* For TIOCINQ/OUTQ */
+ #include <linux/spinlock.h>
+ #include <linux/wait.h>
++#include <linux/workqueue.h>
+ 
+ #include <net/sock.h>
+ 
+@@ -120,8 +121,11 @@ static DEFINE_XARRAY_ALLOC(qrtr_ports);
+  * @nid: node id
+  * @qrtr_tx_flow: xarray of qrtr_tx_flow, keyed by node << 32 | port
+  * @qrtr_tx_lock: lock for qrtr_tx_flow inserts
++ * @hello_sent: hello packet send successful
++ * @hello_rcvd: remote has sent a hello packet
+  * @rx_queue: receive queue
+  * @item: list item for broadcast list
++ * @say_hello: delayed work for sending hello packet
+  */
+ struct qrtr_node {
+ 	struct mutex ep_lock;
+@@ -132,8 +136,12 @@ struct qrtr_node {
+ 	struct xarray qrtr_tx_flow;
+ 	struct mutex qrtr_tx_lock; /* for qrtr_tx_flow */
+ 
++	bool hello_sent;
++	bool hello_rcvd;
++
+ 	struct sk_buff_head rx_queue;
+ 	struct list_head item;
++	struct delayed_work say_hello;
+ };
+ 
+ /**
+@@ -187,6 +195,8 @@ static void __qrtr_node_release(struct kref *kref)
+ 	list_del(&node->item);
+ 	mutex_unlock(&qrtr_node_lock);
+ 
++	cancel_delayed_work_sync(&node->say_hello);
++
+ 	skb_queue_purge(&node->rx_queue);
+ 
+ 	/* Free tx flow counters */
+@@ -268,7 +278,7 @@ static int qrtr_tx_wait(struct qrtr_node *node, int dest_node, int dest_port,
+ 	mutex_lock(&node->qrtr_tx_lock);
+ 	flow = xa_load(&node->qrtr_tx_flow, key);
+ 	if (!flow) {
+-		flow = kzalloc(sizeof(*flow), GFP_KERNEL);
++		flow = kzalloc_obj(*flow);
+ 		if (flow) {
+ 			init_waitqueue_head(&flow->resume_tx);
+ 			if (xa_err(xa_store(&node->qrtr_tx_flow, key, flow,
+@@ -341,6 +351,14 @@ static int qrtr_node_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 	size_t len = skb->len;
+ 	int rc, confirm_rx;
+ 
++	mutex_lock(&node->ep_lock);
++	if (!node->hello_sent && type != QRTR_TYPE_HELLO) {
++		mutex_unlock(&node->ep_lock);
++		kfree_skb(skb);
++		return -EAGAIN;
++	}
++	mutex_unlock(&node->ep_lock);
++
+ 	confirm_rx = qrtr_tx_wait(node, to->sq_node, to->sq_port, type);
+ 	if (confirm_rx < 0) {
+ 		kfree_skb(skb);
+@@ -353,7 +371,7 @@ static int qrtr_node_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 	hdr->src_node_id = cpu_to_le32(from->sq_node);
+ 	hdr->src_port_id = cpu_to_le32(from->sq_port);
+ 	if (to->sq_port == QRTR_PORT_CTRL) {
+-		hdr->dst_node_id = cpu_to_le32(node->nid);
++		hdr->dst_node_id = cpu_to_le32(READ_ONCE(node->nid));
+ 		hdr->dst_port_id = cpu_to_le32(QRTR_PORT_CTRL);
+ 	} else {
+ 		hdr->dst_node_id = cpu_to_le32(to->sq_node);
+@@ -361,7 +379,7 @@ static int qrtr_node_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 	}
+ 
+ 	hdr->size = cpu_to_le32(len);
+-	hdr->confirm_rx = !!confirm_rx;
++	hdr->confirm_rx = cpu_to_le32(!!confirm_rx);
+ 
+ 	rc = skb_put_padto(skb, ALIGN(len, 4) + sizeof(*hdr));
+ 
+@@ -372,6 +390,8 @@ static int qrtr_node_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 			rc = node->ep->xmit(node->ep, skb);
+ 		else
+ 			kfree_skb(skb);
++		if (!rc && type == QRTR_TYPE_HELLO)
++			node->hello_sent = true;
+ 		mutex_unlock(&node->ep_lock);
+ 	}
+ 	/* Need to ensure that a subsequent message carries the otherwise lost
+@@ -379,6 +399,9 @@ static int qrtr_node_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 	if (rc && confirm_rx)
+ 		qrtr_tx_flow_failed(node, to->sq_node, to->sq_port);
+ 
++	if (rc == -EAGAIN && type == QRTR_TYPE_HELLO)
++		schedule_delayed_work(&node->say_hello, msecs_to_jiffies(100));
++
+ 	return rc;
+ }
+ 
+@@ -416,7 +439,7 @@ static void qrtr_node_assign(struct qrtr_node *node, unsigned int nid)
+ 	spin_lock_irqsave(&qrtr_nodes_lock, flags);
+ 	radix_tree_insert(&qrtr_nodes, nid, node);
+ 	if (node->nid == QRTR_EP_NID_AUTO)
+-		node->nid = nid;
++		WRITE_ONCE(node->nid, nid);
+ 	spin_unlock_irqrestore(&qrtr_nodes_lock, flags);
+ }
+ 
+@@ -462,7 +485,7 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
+ 		cb->type = le32_to_cpu(v1->type);
+ 		cb->src_node = le32_to_cpu(v1->src_node_id);
+ 		cb->src_port = le32_to_cpu(v1->src_port_id);
+-		cb->confirm_rx = !!v1->confirm_rx;
++		cb->confirm_rx = !!le32_to_cpu(v1->confirm_rx);
+ 		cb->dst_node = le32_to_cpu(v1->dst_node_id);
+ 		cb->dst_port = le32_to_cpu(v1->dst_port_id);
+ 
+@@ -496,7 +519,7 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
+ 	if (cb->dst_port == QRTR_PORT_CTRL_LEGACY)
+ 		cb->dst_port = QRTR_PORT_CTRL;
+ 
+-	if (!size || len != ALIGN(size, 4) + hdrlen)
++	if (!size || size > len || len != ALIGN(size, 4) + hdrlen)
+ 		goto err;
+ 
+ 	if ((cb->type == QRTR_TYPE_NEW_SERVER ||
+@@ -520,6 +543,11 @@ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len)
+ 		qrtr_node_assign(node, le32_to_cpu(pkt->server.node));
+ 	}
+ 
++	if (cb->type == QRTR_TYPE_HELLO) {
++		/* Pairs with smp_load_acquire() in qrtr_hello_work() */
++		smp_store_release(&node->hello_rcvd, true);
++	}
++
+ 	if (cb->type == QRTR_TYPE_RESUME_TX) {
+ 		qrtr_tx_resume(node, skb);
+ 	} else {
+@@ -570,6 +598,81 @@ static struct sk_buff *qrtr_alloc_ctrl_packet(struct qrtr_ctrl_pkt **pkt,
+ 	return skb;
+ }
+ 
++static void qrtr_hello_work(struct work_struct *work)
++{
++	struct sockaddr_qrtr from = {AF_QIPCRTR, 0, QRTR_PORT_CTRL};
++	struct sockaddr_qrtr to = {AF_QIPCRTR, 0, QRTR_PORT_CTRL};
++	struct qrtr_ctrl_pkt *pkt;
++	struct qrtr_node *node;
++	struct qrtr_sock *ctrl;
++	struct sk_buff *skb;
++	bool hello_sent;
++	int rc = 0;
++
++	node = container_of(to_delayed_work(work), struct qrtr_node, say_hello);
++
++	/* NS must be bound before we can send; retry with backoff if not ready */
++	ctrl = qrtr_port_lookup(QRTR_PORT_CTRL);
++	if (!ctrl) {
++		schedule_delayed_work(&node->say_hello, msecs_to_jiffies(100));
++		return;
++	}
++
++	mutex_lock(&node->ep_lock);
++	hello_sent = node->hello_sent;
++	mutex_unlock(&node->ep_lock);
++
++	from.sq_node = qrtr_local_nid;
++	if (!hello_sent) {
++		skb = qrtr_alloc_ctrl_packet(&pkt, GFP_KERNEL);
++		if (!skb)
++			goto retry;
++
++		pkt->cmd = cpu_to_le32(QRTR_TYPE_HELLO);
++		to.sq_node = node->nid;
++		if (qrtr_node_enqueue(node, skb, QRTR_TYPE_HELLO, &from, &to))
++			goto out;
++	}
++
++	/* Pairs with smp_store_release() in qrtr_endpoint_post() */
++	if (!smp_load_acquire(&node->hello_rcvd))
++		goto out;
++
++	skb = qrtr_alloc_ctrl_packet(&pkt, GFP_KERNEL);
++	if (!skb)
++		goto retry;
++
++	pkt->cmd = cpu_to_le32(QRTR_TYPE_HELLO);
++	to.sq_node = READ_ONCE(node->nid);
++
++	mutex_lock(&node->ep_lock);
++	if (node->ep)
++		rc = qrtr_local_enqueue(NULL, skb, QRTR_TYPE_HELLO, &to, &from);
++	else
++		kfree_skb(skb);
++	mutex_unlock(&node->ep_lock);
++	if (!rc)
++		goto out;
++
++retry:
++	schedule_delayed_work(&node->say_hello, msecs_to_jiffies(100));
++out:
++	qrtr_port_put(ctrl);
++}
++
++/* Trigger the HELLO handshake after the remote has been reset, eg on resume */
++void qrtr_endpoint_hello(struct qrtr_endpoint *ep)
++{
++	struct qrtr_node *node = ep->node;
++
++	mutex_lock(&node->ep_lock);
++	node->hello_sent = false;
++	mutex_unlock(&node->ep_lock);
++
++	schedule_delayed_work(&node->say_hello, 0);
++}
++EXPORT_SYMBOL_GPL(qrtr_endpoint_hello);
++
+ /**
+  * qrtr_endpoint_register() - register a new endpoint
+  * @ep: endpoint to register
+@@ -585,7 +688,7 @@ int qrtr_endpoint_register(struct qrtr_endpoint *ep, unsigned int nid)
+ 	if (!ep || !ep->xmit)
+ 		return -EINVAL;
+ 
+-	node = kzalloc(sizeof(*node), GFP_KERNEL);
++	node = kzalloc_obj(*node);
+ 	if (!node)
+ 		return -ENOMEM;
+ 
+@@ -595,6 +698,9 @@ int qrtr_endpoint_register(struct qrtr_endpoint *ep, unsigned int nid)
+ 	node->nid = QRTR_EP_NID_AUTO;
+ 	node->ep = ep;
+ 
++	node->hello_sent = false;
++	INIT_DELAYED_WORK(&node->say_hello, qrtr_hello_work);
++
+ 	xa_init(&node->qrtr_tx_flow);
+ 	mutex_init(&node->qrtr_tx_lock);
+ 
+@@ -605,6 +711,9 @@ int qrtr_endpoint_register(struct qrtr_endpoint *ep, unsigned int nid)
+ 	mutex_unlock(&qrtr_node_lock);
+ 	ep->node = node;
+ 
++	/* Initiate HELLO handshake from the core layer */
++	schedule_delayed_work(&node->say_hello, 0);
++
+ 	return 0;
+ }
+ EXPORT_SYMBOL_GPL(qrtr_endpoint_register);
+@@ -819,7 +928,7 @@ static int qrtr_autobind(struct socket *sock)
+ }
+ 
+ /* Bind socket to specified sockaddr. */
+-static int qrtr_bind(struct socket *sock, struct sockaddr *saddr, int len)
++static int qrtr_bind(struct socket *sock, struct sockaddr_unsized *saddr, int len)
+ {
+ 	DECLARE_SOCKADDR(struct sockaddr_qrtr *, addr, saddr);
+ 	struct qrtr_sock *ipc = qrtr_sk(sock->sk);
+@@ -879,6 +988,9 @@ static int qrtr_bcast_enqueue(struct qrtr_node *node, struct sk_buff *skb,
+ 
+ 	mutex_lock(&qrtr_node_lock);
+ 	list_for_each_entry(node, &qrtr_all_nodes, item) {
++		/* Skip nodes with no assigned node ID yet. */
++		if (READ_ONCE(node->nid) == QRTR_EP_NID_AUTO)
++			continue;
+ 		skbn = pskb_copy(skb, GFP_KERNEL);
+ 		if (!skbn)
+ 			break;
+@@ -1009,8 +1121,10 @@ static int qrtr_send_resume_tx(struct qrtr_cb *cb)
+ 		return -EINVAL;
+ 
+ 	skb = qrtr_alloc_ctrl_packet(&pkt, GFP_KERNEL);
+-	if (!skb)
++	if (!skb) {
++		qrtr_node_release(node);
+ 		return -ENOMEM;
++	}
+ 
+ 	pkt->cmd = cpu_to_le32(QRTR_TYPE_RESUME_TX);
+ 	pkt->client.node = cpu_to_le32(cb->dst_node);
+@@ -1079,7 +1193,7 @@ static int qrtr_recvmsg(struct socket *sock, struct msghdr *msg,
+ 	return rc;
+ }
+ 
+-static int qrtr_connect(struct socket *sock, struct sockaddr *saddr,
++static int qrtr_connect(struct socket *sock, struct sockaddr_unsized *saddr,
+ 			int len, int flags)
+ {
+ 	DECLARE_SOCKADDR(struct sockaddr_qrtr *, addr, saddr);
+@@ -1261,6 +1375,14 @@ static int qrtr_create(struct net *net, struct socket *sock,
+ 	if (sock->type != SOCK_DGRAM)
+ 		return -EPROTOTYPE;
+ 
++	/* QRTR keeps its port and node state in module-global variables that
++	 * are not partitioned per network namespace, and the in-kernel name
++	 * service only operates in init_net. Confine the family to init_net so
++	 * a socket in another namespace cannot reach the global control plane.
++	 */
++	if (!net_eq(net, &init_net))
++		return -EAFNOSUPPORT;
++
+ 	sk = sk_alloc(net, AF_QIPCRTR, GFP_KERNEL, &qrtr_proto, kern);
+ 	if (!sk)
+ 		return -ENOMEM;
+diff --git a/net/qrtr/mhi.c b/net/qrtr/mhi.c
+index 80e341d2f..1040c3c8c 100644
+--- a/net/qrtr/mhi.c
++++ b/net/qrtr/mhi.c
+@@ -4,7 +4,6 @@
+  */
+ 
+ #include <linux/mhi.h>
+-#include <linux/mod_devicetable.h>
+ #include <linux/module.h>
+ #include <linux/skbuff.h>
+ #include <net/sock.h>
+@@ -113,7 +112,7 @@ static int qcom_mhi_qrtr_probe(struct mhi_device *mhi_dev,
+ 	struct qrtr_mhi_dev *qdev;
+ 	int rc;
+ 
+-	qdev = devm_kzalloc(&mhi_dev->dev, sizeof(*qdev), GFP_KERNEL);
++	qdev = devm_kzalloc_obj(&mhi_dev->dev, *qdev);
+ 	if (!qdev)
+ 		return -ENOMEM;
+ 
+@@ -184,6 +183,7 @@ static int __maybe_unused qcom_mhi_qrtr_pm_suspend_late(struct device *dev)
+ static int __maybe_unused qcom_mhi_qrtr_pm_resume_early(struct device *dev)
+ {
+ 	struct mhi_device *mhi_dev = container_of(dev, struct mhi_device, dev);
++	struct qrtr_mhi_dev *qdev = dev_get_drvdata(dev);
+ 	enum mhi_state state;
+ 	int rc;
+ 
+@@ -202,7 +202,13 @@ static int __maybe_unused qcom_mhi_qrtr_pm_resume_early(struct device *dev)
+ 		return rc;
+ 	}
+ 
+-	return qcom_mhi_qrtr_queue_dl_buffers(mhi_dev);
++	rc = qcom_mhi_qrtr_queue_dl_buffers(mhi_dev);
++	if (rc)
++		return rc;
++
++	qrtr_endpoint_hello(&qdev->ep);
++
++	return 0;
+ }
+ 
+ static const struct dev_pm_ops qcom_mhi_qrtr_pm_ops = {
+diff --git a/net/qrtr/ns.c b/net/qrtr/ns.c
+index a10e8de4f..820957322 100644
+--- a/net/qrtr/ns.c
++++ b/net/qrtr/ns.c
+@@ -72,22 +72,15 @@ struct qrtr_node {
+ 	u32 server_count;
+ };
+ 
+-/* Max server limit is chosen based on the current platform requirements. If the
+- * requirement changes in the future, this value can be increased.
++/* Max nodes, server, lookup limits are chosen based on the current platform
++ * requirements. If the requirement changes in the future, these values can be
++ * increased.
+  */
++#define QRTR_NS_MAX_NODES   512
+ #define QRTR_NS_MAX_SERVERS 256
++#define QRTR_NS_MAX_LOOKUPS 128
+ 
+-/* Max lookup limit is chosen based on the current platform requirements. If the
+- * requirement changes in the future, this value can be increased.
+- */
+-#define QRTR_NS_MAX_LOOKUPS 64
+-
+-/* Max nodes limit is chosen based on the current platform requirements.
+- * If the requirement changes in the future, this value can be increased.
+- */
+-#define QRTR_NS_MAX_NODES   64
+-
+-static u8 node_count;
++static u16 node_count;
+ 
+ static struct qrtr_node *node_get(unsigned int node_id)
+ {
+@@ -103,7 +96,7 @@ static struct qrtr_node *node_get(unsigned int node_id)
+ 	}
+ 
+ 	/* If node didn't exist, allocate and insert it to the tree */
+-	node = kzalloc(sizeof(*node), GFP_KERNEL);
++	node = kzalloc_obj(*node);
+ 	if (!node)
+ 		return NULL;
+ 
+@@ -219,6 +212,7 @@ static void lookup_notify(struct sockaddr_qrtr *to, struct qrtr_server *srv,
+ 		pr_err("failed to send lookup notification\n");
+ }
+ 
++/* Announce the list of servers registered on the local node */
+ static int announce_servers(struct sockaddr_qrtr *sq)
+ {
+ 	struct qrtr_server *srv;
+@@ -267,7 +261,7 @@ static struct qrtr_server *server_add(unsigned int service,
+ 		return NULL;
+ 	}
+ 
+-	srv = kzalloc(sizeof(*srv), GFP_KERNEL);
++	srv = kzalloc_obj(*srv);
+ 	if (!srv)
+ 		return NULL;
+ 
+@@ -333,38 +327,8 @@ static int server_del(struct qrtr_node *node, unsigned int port, bool bcast)
+ 	return 0;
+ }
+ 
+-static int say_hello(struct sockaddr_qrtr *dest)
+-{
+-	struct qrtr_ctrl_pkt pkt;
+-	struct msghdr msg = { };
+-	struct kvec iv;
+-	int ret;
+-
+-	iv.iov_base = &pkt;
+-	iv.iov_len = sizeof(pkt);
+-
+-	memset(&pkt, 0, sizeof(pkt));
+-	pkt.cmd = cpu_to_le32(QRTR_TYPE_HELLO);
+-
+-	msg.msg_name = (struct sockaddr *)dest;
+-	msg.msg_namelen = sizeof(*dest);
+-
+-	ret = kernel_sendmsg(qrtr_ns.sock, &msg, &iv, 1, sizeof(pkt));
+-	if (ret < 0)
+-		pr_err("failed to send hello msg\n");
+-
+-	return ret;
+-}
+-
+-/* Announce the list of servers registered on the local node */
+ static int ctrl_cmd_hello(struct sockaddr_qrtr *sq)
+ {
+-	int ret;
+-
+-	ret = say_hello(sq);
+-	if (ret < 0)
+-		return ret;
+-
+ 	return announce_servers(sq);
+ }
+ 
+@@ -410,11 +374,11 @@ static int ctrl_cmd_bye(struct sockaddr_qrtr *from)
+ 		msg.msg_name = (struct sockaddr *)&sq;
+ 		msg.msg_namelen = sizeof(sq);
+ 
++		/* A server that cannot take it must not hide it from the rest */
+ 		ret = kernel_sendmsg(qrtr_ns.sock, &msg, &iv, 1, sizeof(pkt));
+-		if (ret < 0 && ret != -ENODEV) {
+-			pr_err("failed to send bye cmd\n");
+-			goto delete_node;
+-		}
++		if (ret < 0 && ret != -ENODEV)
++			pr_err_ratelimited("failed to send bye cmd to %u:%u: %d\n",
++					   srv->node, srv->port, ret);
+ 	}
+ 
+ 	/* Ignore -ENODEV */
+@@ -494,11 +458,11 @@ static int ctrl_cmd_del_client(struct sockaddr_qrtr *from,
+ 		msg.msg_name = (struct sockaddr *)&sq;
+ 		msg.msg_namelen = sizeof(sq);
+ 
++		/* A server that cannot take it must not hide it from the rest */
+ 		ret = kernel_sendmsg(qrtr_ns.sock, &msg, &iv, 1, sizeof(pkt));
+-		if (ret < 0 && ret != -ENODEV) {
+-			pr_err("failed to send del client cmd\n");
+-			return ret;
+-		}
++		if (ret < 0 && ret != -ENODEV)
++			pr_err_ratelimited("failed to send del client cmd to %u:%u: %d\n",
++					   srv->node, srv->port, ret);
+ 	}
+ 	return 0;
+ }
+@@ -523,11 +487,10 @@ static int ctrl_cmd_new_server(struct sockaddr_qrtr *from,
+ 		return -EINVAL;
+ 
+ 	if (srv->node == qrtr_ns.local_node) {
++		/* The lookups below still need to hear about the server */
+ 		ret = service_announce_new(&qrtr_ns.bcast_sq, srv);
+-		if (ret < 0) {
++		if (ret < 0)
+ 			pr_err("failed to announce new service\n");
+-			return ret;
+-		}
+ 	}
+ 
+ 	/* Notify any potential lookups about the new server */
+@@ -588,7 +551,7 @@ static int ctrl_cmd_new_lookup(struct sockaddr_qrtr *from,
+ 		return -ENOSPC;
+ 	}
+ 
+-	lookup = kzalloc(sizeof(*lookup), GFP_KERNEL);
++	lookup = kzalloc_obj(*lookup);
+ 	if (!lookup)
+ 		return -ENOMEM;
+ 
+@@ -771,7 +734,7 @@ int qrtr_ns_init(void)
+ 	sq.sq_port = QRTR_PORT_CTRL;
+ 	qrtr_ns.local_node = sq.sq_node;
+ 
+-	ret = kernel_bind(qrtr_ns.sock, (struct sockaddr *)&sq, sizeof(sq));
++	ret = kernel_bind(qrtr_ns.sock, (struct sockaddr_unsized *)&sq, sizeof(sq));
+ 	if (ret < 0) {
+ 		pr_err("failed to bind to socket\n");
+ 		goto err_wq;
+@@ -781,10 +744,6 @@ int qrtr_ns_init(void)
+ 	qrtr_ns.bcast_sq.sq_node = QRTR_NODE_BCAST;
+ 	qrtr_ns.bcast_sq.sq_port = QRTR_PORT_CTRL;
+ 
+-	ret = say_hello(&qrtr_ns.bcast_sq);
+-	if (ret < 0)
+-		goto err_wq;
+-
+ 	/* As the qrtr ns socket owner and creator is the same module, we have
+ 	 * to decrease the qrtr module reference count to guarantee that it
+ 	 * remains zero after the ns socket is created, otherwise, executing
+diff --git a/net/qrtr/qrtr.h b/net/qrtr/qrtr.h
+index 3f2d28696..de2de69a6 100644
+--- a/net/qrtr/qrtr.h
++++ b/net/qrtr/qrtr.h
+@@ -27,6 +27,8 @@ int qrtr_endpoint_register(struct qrtr_endpoint *ep, unsigned int nid);
+ 
+ void qrtr_endpoint_unregister(struct qrtr_endpoint *ep);
+ 
++void qrtr_endpoint_hello(struct qrtr_endpoint *ep);
++
+ int qrtr_endpoint_post(struct qrtr_endpoint *ep, const void *data, size_t len);
+ 
+ int qrtr_ns_init(void);
+diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
+index c91bf030f..8b30b8275 100644
+--- a/net/qrtr/smd.c
++++ b/net/qrtr/smd.c
+@@ -61,7 +61,7 @@ static int qcom_smd_qrtr_probe(struct rpmsg_device *rpdev)
+ 	struct qrtr_smd_dev *qdev;
+ 	int rc;
+ 
+-	qdev = devm_kzalloc(&rpdev->dev, sizeof(*qdev), GFP_KERNEL);
++	qdev = devm_kzalloc_obj(&rpdev->dev, *qdev);
+ 	if (!qdev)
+ 		return -ENOMEM;
+ 
+diff --git a/net/qrtr/tun.c b/net/qrtr/tun.c
+index 304b41fea..9726db31f 100644
+--- a/net/qrtr/tun.c
++++ b/net/qrtr/tun.c
+@@ -33,7 +33,7 @@ static int qrtr_tun_open(struct inode *inode, struct file *filp)
+ 	struct qrtr_tun *tun;
+ 	int ret;
+ 
+-	tun = kzalloc(sizeof(*tun), GFP_KERNEL);
++	tun = kzalloc_obj(*tun);
+ 	if (!tun)
+ 		return -ENOMEM;
+ 
+-- 
+2.56.1
+

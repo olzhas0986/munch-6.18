@@ -1,0 +1,78 @@
+# Stock /vendor services of the msm-4.19 kernel that cannot work on ACK 6.18 with the
+# mainline drivers; imported by munchlog.rc. Their definitions cannot be overridden from
+# here (init refuses "override" across the treble boundary, and this file is not on
+# /vendor), so init stops each one when it dies instead of restarting it for ever.
+# Each is replaced or not needed:
+#   vendor.per_mgr, vendor.per_proxy  downstream subsystem restart (/dev/subsys_*);
+#                                     remoteproc does it in mainline
+#   vendor.qrtr-ns                    QRTR name server; in the kernel since 5.7
+#   display-color-hal-1-0             SDM display colour, for the QTI composer we replaced
+#   touchfeature-hal-1-0              Xiaomi touch ioctls of the downstream touch driver
+#   vendor.camera-provider-2-4        CamX, needs the downstream camera KMD (camss in mainline)
+#   feature_enabler_client            Xiaomi PFM through QTEE smcinvoke (downstream only)
+#   vendor.msm_irqbalance             QTI irqbalance, configured for downstream IRQ names
+#   dolbycodec2                       Dolby Codec2, SIGSEGV; revisit with the audio HAL
+#   vendor-qti-media-c2-hal-1-0,      Codec2 stores, undeclared by munchlog.rc (see there);
+#   vendor-dolby-media-c2-hal-1-0     video goes to venus with an open Codec2 store later
+#   vendor.wifi_hal_legacy            QTI Wi-Fi HAL, aborts on ath11k; undeclared by munchlog.rc,
+#                                     Wi-Fi runs on wificond + wpa_supplicant
+#   vendor.adsprpcd, vendor.cdsprpcd, FastRPC daemons (and the sensors one); no FastRPC in the
+#   vendor.adsprpcd_audiopd,          kernel yet, they retry every 25-100 ms and flood the log.
+#   vendor.sensors                    Revisit with audio and sensors.
+#   vendor.lowi                       also sscrpcd (FastRPC), floods the log the same way
+#   vendor.vppservice                 video post-processing on FastRPC and ION, proprietary
+
+on property:init.svc.vendor.per_mgr=restarting
+    stop vendor.per_mgr
+
+on property:init.svc.vendor.per_proxy=restarting
+    stop vendor.per_proxy
+
+on property:init.svc.vendor.qrtr-ns=restarting
+    stop vendor.qrtr-ns
+
+on property:init.svc.display-color-hal-1-0=restarting
+    stop display-color-hal-1-0
+
+on property:init.svc.touchfeature-hal-1-0=restarting
+    stop touchfeature-hal-1-0
+
+on property:init.svc.vendor.camera-provider-2-4=restarting
+    stop vendor.camera-provider-2-4
+
+on property:init.svc.feature_enabler_client=restarting
+    stop feature_enabler_client
+
+on property:init.svc.vendor.msm_irqbalance=restarting
+    stop vendor.msm_irqbalance
+
+on property:init.svc.dolbycodec2=restarting
+    stop dolbycodec2
+
+on property:init.svc.vendor-qti-media-c2-hal-1-0=restarting
+    stop vendor-qti-media-c2-hal-1-0
+
+on property:init.svc.vendor-dolby-media-c2-hal-1-0=restarting
+    stop vendor-dolby-media-c2-hal-1-0
+
+# Not a crash loop: it would sit there with an undeclared IWifi. Stop it once it runs.
+on property:init.svc.vendor.wifi_hal_legacy=running
+    stop vendor.wifi_hal_legacy
+
+on property:init.svc.vendor.adsprpcd=running
+    stop vendor.adsprpcd
+
+on property:init.svc.vendor.adsprpcd_audiopd=running
+    stop vendor.adsprpcd_audiopd
+
+on property:init.svc.vendor.cdsprpcd=running
+    stop vendor.cdsprpcd
+
+on property:init.svc.vendor.sensors=running
+    stop vendor.sensors
+
+on property:init.svc.vendor.lowi=running
+    stop vendor.lowi
+
+on property:init.svc.vendor.vppservice=running
+    stop vendor.vppservice

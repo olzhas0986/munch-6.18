@@ -1,0 +1,67 @@
+From 740824fc2b852c137fea846bc41d7f2af8e8b4b5 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Sat, 5 Dec 2026 19:20:45 +0500
+Subject: [PATCH 111/149] ASoC: qcom: q6afe-dai: Retry the speaker topologies
+ when the port starts
+
+The DSP may still refuse commands while the driver probes; the speaker
+protection then stayed off until the next boot. Keep the file and register
+its topologies again at the first start of the port.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ sound/soc/qcom/qdsp6/q6afe-dai.c | 21 ++++++++++++++++++++-
+ 1 file changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6afe-dai.c b/sound/soc/qcom/qdsp6/q6afe-dai.c
+index ad0810bc4..2c9234b77 100644
+--- a/sound/soc/qcom/qdsp6/q6afe-dai.c
++++ b/sound/soc/qcom/qdsp6/q6afe-dai.c
+@@ -56,6 +56,8 @@ struct tfadsp_re25_param {
+ 
+ struct q6afe_dai_spkr {
+ 	const struct firmware *fw;
++	/* the DSP did not take the topologies yet */
++	bool topologies_pending;
+ 	struct q6afe_port *tx_port;
+ 	u32 tx_id;
+ 	struct tfadsp_re25_param re25;
+@@ -459,6 +461,14 @@ static int q6afe_spkr_start(struct q6afe_dai_data *dai_data, int id)
+ 		return -ENOENT;
+ 
+ 	fw = (const void *)spkr->fw->data;
++
++	if (spkr->topologies_pending) {
++		ret = q6core_set_custom_topologies(fw->data,
++						   le32_to_cpu(fw->topologies_size));
++		if (ret)
++			return ret;
++		spkr->topologies_pending = false;
++	}
+ 	rx_params = fw->data + le32_to_cpu(fw->topologies_size);
+ 	tx_params = rx_params + le32_to_cpu(fw->rx_params_size);
+ 
+@@ -1188,10 +1198,19 @@ static int q6afe_spkr_load(struct device *dev, struct q6afe_dai_spkr *spkr,
+ 	if (size != fw->size - sizeof(*hdr))
+ 		return -EINVAL;
+ 
++	/*
++	 * The DSP may refuse them while it is still starting up: try again
++	 * when the port starts.
++	 */
+ 	ret = q6core_set_custom_topologies(hdr->data,
+ 					   le32_to_cpu(hdr->topologies_size));
+-	if (ret)
++	if (ret == -EPROBE_DEFER)
+ 		return ret;
++	if (ret) {
++		dev_info(dev, "topologies not taken yet (%d), retrying at start\n",
++			 ret);
++		spkr->topologies_pending = true;
++	}
+ 
+ 	spkr->fw = fw;
+ 
+-- 
+2.56.1
+

@@ -1,0 +1,31 @@
+From 082b988a5c06b77ac9edda628b2b1b19b217f19b Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 13:20:07 +0500
+Subject: [PATCH 011/149] dt-bindings: usb: qcom,dwc3: Add extcon
+
+The driver uses it to learn whether a USB host is connected. The device
+tree of the DragonBoard 820c already has the property.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ Documentation/devicetree/bindings/usb/qcom,dwc3.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/usb/qcom,dwc3.yaml b/Documentation/devicetree/bindings/usb/qcom,dwc3.yaml
+index a792434c5..b9e2e90e7 100644
+--- a/Documentation/devicetree/bindings/usb/qcom,dwc3.yaml
++++ b/Documentation/devicetree/bindings/usb/qcom,dwc3.yaml
+@@ -144,6 +144,10 @@ properties:
+     minItems: 2
+     maxItems: 18
+ 
++  extcon:
++    maxItems: 1
++    description: Reports whether a USB host is connected
++
+   qcom,select-utmi-as-pipe-clk:
+     description:
+       If present, disable USB3 pipe_clk requirement.
+-- 
+2.56.1
+

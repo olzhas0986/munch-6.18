@@ -1,0 +1,67 @@
+From 18c9b5fe43d560ceff489213d29d6ecf5c73be1b Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Thu, 10 Dec 2026 11:02:58 +0500
+Subject: [PATCH 3/3] backend: give the GPU one more layer at a time when a
+ test commit fails
+
+A failed test commit sent every layer to client composition. A KMS driver
+may refuse a plane setup for its bandwidth or clock, though, which one or
+two layers less on planes can fix.
+
+Grow the client range one layer at a time, down to the bottom layers
+first, where the full screen ones are, and fall back to the GPU for all
+of them only when nothing smaller passes. The client target takes a full
+screen plane itself, so a range has at least two layers.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ backend/Backend.cpp | 33 ++++++++++++++++++++++++++++++---
+ 1 file changed, 30 insertions(+), 3 deletions(-)
+
+diff --git a/backend/Backend.cpp b/backend/Backend.cpp
+index bf45c08..e1c8669 100644
+--- a/backend/Backend.cpp
++++ b/backend/Backend.cpp
+@@ -60,9 +60,36 @@ HWC2::Error Backend::ValidateDisplay(HwcDisplay *display, uint32_t *num_types,
+   if (testing_needed &&
+       display->CreateComposition(a_args) != HWC2::Error::None) {
+     ++display->total_stats().failed_kms_validate_;
+-    client_start = 0;
+-    client_size = layers.size();
+-    MarkValidated(layers, 0, client_size);
++    /*
++     * The KMS may refuse a plane setup for its bandwidth or clock rather than
++     * for the planes: give the GPU one more layer at a time, from the bottom,
++     * where the full screen layers are, before giving it all of them. The
++     * client target takes a full screen plane itself, so start with two.
++     */
++    size_t lo = client_size != 0 ? size_t(client_start) : 0;
++    size_t hi = client_size != 0 ? lo + client_size : 0;
++    bool ok = false;
++
++    while (!ok && hi - lo + 1 < layers.size()) {
++      if (lo > 0)
++        lo--;
++      else
++        hi++;
++      if (hi - lo < 2)
++        hi = lo + 2;
++
++      MarkValidated(layers, lo, hi - lo);
++      ok = display->CreateComposition(a_args) == HWC2::Error::None;
++    }
++
++    if (ok) {
++      client_start = int(lo);
++      client_size = hi - lo;
++    } else {
++      client_start = 0;
++      client_size = layers.size();
++      MarkValidated(layers, 0, client_size);
++    }
+   }
+ 
+   *num_types = client_size;
+-- 
+2.56.1
+

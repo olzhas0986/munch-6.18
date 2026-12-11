@@ -1,0 +1,65 @@
+From 34b1d628f64e8cbb492f4d5f63af25d7eb51ccf7 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 13:20:11 +0500
+Subject: [PATCH 036/149] arm64: dts: qcom: sm8250: Keep the ADSP remote heap
+ away from the kernel
+
+fastrpc hands the whole adsp-rpc-remote-heap region to the ADSP when it
+probes. The region is marked reusable, so its pages stay in the page
+allocator as CMA and are given out for movable allocations. The first CPU
+to touch one of them stops for good and does not even answer a pseudo-NMI:
+
+  rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:
+  After 10 seconds, these CPUS still haven't responded to the NMI: 2
+
+On the Xiaomi POCO F4 this looks like random freezes under memory pressure,
+on all kinds of cores. Reading the first word of the region through the
+linear map reproduces it at once, while the page just below it is fine.
+
+Reserve the region without mapping it. Drop the compatible too: with a DMA
+pool the kernel could allocate from memory it can not access.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250.dtsi | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250.dtsi b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+index adf6b49b5..ee93370b2 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+@@ -10,6 +10,7 @@
+ #include <dt-bindings/clock/qcom,gpucc-sm8250.h>
+ #include <dt-bindings/clock/qcom,rpmh.h>
+ #include <dt-bindings/dma/qcom-gpi.h>
++#include <dt-bindings/firmware/qcom,scm.h>
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/interconnect/qcom,osm-l3.h>
+ #include <dt-bindings/interconnect/qcom,sm8250.h>
+@@ -863,6 +864,13 @@ cdsp_secure_heap: memory@8bf00000 {
+ 			reg = <0x0 0x8bf00000 0x0 0x4600000>;
+ 			no-map;
+ 		};
++
++		adsp_rpc_remote_heap_mem: adsp-rpc-remote-heap {
++			alloc-ranges = <0x0 0x80000000 0x0 0x80000000>;
++			alignment = <0x0 0x400000>;
++			size = <0x0 0x800000>;
++			no-map;
++		};
+ 	};
+ 
+ 	smem {
+@@ -6066,6 +6074,9 @@ fastrpc {
+ 					compatible = "qcom,fastrpc";
+ 					qcom,glink-channels = "fastrpcglink-apps-dsp";
+ 					label = "adsp";
++					memory-region = <&adsp_rpc_remote_heap_mem>;
++					qcom,vmids = <QCOM_SCM_VMID_LPASS
++						      QCOM_SCM_VMID_ADSP_HEAP>;
+ 					qcom,non-secure-domain;
+ 					#address-cells = <1>;
+ 					#size-cells = <0>;
+-- 
+2.56.1
+

@@ -1,0 +1,34 @@
+From 473fa50941ff42b10d9aca6a2a0c7aec14025600 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 13:20:07 +0500
+Subject: [PATCH 010/149] dt-bindings: power: supply: qcom,pmi8998-charger: Add
+ the fuel gauge
+
+The charger does not know the temperature of the battery if the thermistor
+is connected to the fuel gauge. Describe which gauge to ask.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ .../bindings/power/supply/qcom,pmi8998-charger.yaml         | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml b/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
+index 25511e2e3..fdb4cff24 100644
+--- a/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
++++ b/Documentation/devicetree/bindings/power/supply/qcom,pmi8998-charger.yaml
+@@ -45,6 +45,12 @@ properties:
+ 
+   monitored-battery: true
+ 
++  qcom,battery-gauge:
++    $ref: /schemas/types.yaml#/definitions/phandle
++    description:
++      Fuel gauge that measures the temperature of the battery, for limits that
++      depend on it
++
+ required:
+   - compatible
+   - reg
+-- 
+2.56.1
+

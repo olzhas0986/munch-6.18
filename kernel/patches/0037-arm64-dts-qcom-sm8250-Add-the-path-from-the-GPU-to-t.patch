@@ -1,0 +1,35 @@
+From 4ec8593959a8d11b2b6ba8cf8a23e185741f6ea7 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 13:20:11 +0500
+Subject: [PATCH 037/149] arm64: dts: qcom: sm8250: Add the path from the GPU
+ to the memory
+
+Without it the speed of the memory only follows the CPUs and the display.
+On the Xiaomi POCO F4 heavy scenes then lose up to 45% of their frames,
+once the speed set by the bootloader is no longer kept.
+
+How much each GPU frequency needs depends on the type of the memory, so
+that has to come from the board.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250.dtsi | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250.dtsi b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+index ee93370b2..f56458f64 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+@@ -2949,6 +2949,9 @@ gpu: gpu@3d00000 {
+ 
+ 			operating-points-v2 = <&gpu_opp_table>;
+ 
++			interconnects = <&gem_noc MASTER_GRAPHICS_3D 0 &mc_virt SLAVE_EBI_CH0 0>;
++			interconnect-names = "gfx-mem";
++
+ 			qcom,gmu = <&gmu>;
+ 
+ 			nvmem-cells = <&gpu_speed_bin>;
+-- 
+2.56.1
+

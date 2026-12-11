@@ -1,0 +1,44 @@
+From acfa938f6253bdc744c0b81ef0f33142f538f797 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Wed, 9 Dec 2026 16:08:42 +0500
+Subject: [PATCH 124/149] drm/panel: xiaomi-munch-l11r: add the panel without
+ devm_drm_panel_add()
+
+devm_drm_panel_add() is v7.x only. Add the panel with drm_panel_add() and
+remove it through a devm action, which is what the helper does.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c b/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
+index 18bad92e8..c8360bcac 100644
+--- a/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
++++ b/drivers/gpu/drm/panel/panel-xiaomi-munch-l11r.c
+@@ -254,6 +254,12 @@ static int l11r_get_modes(struct drm_panel *panel, struct drm_connector *connect
+ 	return ARRAY_SIZE(l11r_modes);
+ }
+ 
++/* 6.18 has no devm_drm_panel_add() */
++static void l11r_panel_remove(void *panel)
++{
++	drm_panel_remove(panel);
++}
++
+ static const struct drm_panel_funcs l11r_panel_funcs = {
+ 	.prepare = l11r_prepare,
+ 	.disable = l11r_disable,
+@@ -332,7 +338,8 @@ static int l11r_probe(struct mipi_dsi_device *dsi)
+ 		return dev_err_probe(dev, PTR_ERR(priv->panel.backlight),
+ 				     "failed to register backlight\n");
+ 
+-	ret = devm_drm_panel_add(dev, &priv->panel);
++	drm_panel_add(&priv->panel);
++	ret = devm_add_action_or_reset(dev, l11r_panel_remove, &priv->panel);
+ 	if (ret)
+ 		return ret;
+ 
+-- 
+2.56.1
+

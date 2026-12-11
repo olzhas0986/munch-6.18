@@ -1,0 +1,28 @@
+From 08bdca9eeb147cfff5425b7e5806c4ed513a76ee Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 13:20:06 +0500
+Subject: [PATCH 001/149] dt-bindings: arm: qcom: Add Xiaomi POCO F4
+
+Add the compatible string of the Xiaomi POCO F4, a phone with the SM8250-AC
+(Snapdragon 870).
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ Documentation/devicetree/bindings/arm/qcom.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/arm/qcom.yaml b/Documentation/devicetree/bindings/arm/qcom.yaml
+index 18b5ed044..4b5803877 100644
+--- a/Documentation/devicetree/bindings/arm/qcom.yaml
++++ b/Documentation/devicetree/bindings/arm/qcom.yaml
+@@ -995,6 +995,7 @@ properties:
+               - sony,pdx203-generic
+               - sony,pdx206-generic
+               - xiaomi,elish
++              - xiaomi,munch
+               - xiaomi,pipa
+           - const: qcom,sm8250
+ 
+-- 
+2.56.1
+

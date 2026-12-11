@@ -1,0 +1,33 @@
+From 1007812b9b9ab2824340a51ba23c0d623830b1c3 Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Fri, 4 Dec 2026 17:11:12 +0500
+Subject: [PATCH 047/149] arm64: dts: qcom: sm8250-xiaomi-munch: Enable the
+ sensor processor
+
+The accelerometer, the gyroscope, the compass and the light and proximity
+sensors are connected to it.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts b/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
+index f9df84429..a8991f945 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch.dts
+@@ -1068,6 +1068,11 @@ sdx55_power: modem-power@800 {
+ 	};
+ };
+ 
++&slpi {
++	firmware-name = "qcom/sm8250/xiaomi/munch/slpi.mbn";
++	status = "okay";
++};
++
+ &swr1 {
+ 	status = "okay";
+ 
+-- 
+2.56.1
+

@@ -1,0 +1,292 @@
+From ebd5f99bad39e436dc63785ecbddc219f198c72b Mon Sep 17 00:00:00 2001
+From: olzhas0986 <kdiroljas@gmail.com>
+Date: Thu, 10 Dec 2026 11:02:58 +0500
+Subject: [PATCH 1/3] Build without libui and libbase for a vendor NDK build
+
+The composer is built with the NDK for a device whose platform libraries
+have another C++ ABI, so it cannot use libui or libbase:
+
+- import buffers through the stable-c IMapper (AIMapper), loaded by the
+  suffix that IAllocator reports, as GraphicBufferMapper does;
+- spell out the BT.2020 primaries and D65 white point that came from
+  ui::ColorSpace;
+- log with ALOG instead of the libbase LOG macros.
+
+Signed-off-by: olzhas0986 <kdiroljas@gmail.com>
+---
+ hwc2_device/HwcDisplay.cpp | 15 ++++---
+ hwc3/Composer.cpp          |  1 -
+ hwc3/ComposerClient.cpp    | 19 +++++---
+ utils/StableCMapper.cpp    | 88 ++++++++++++++++++++++++++++++++++++++
+ utils/StableCMapper.h      | 47 ++++++++++++++++++++
+ 5 files changed, 158 insertions(+), 12 deletions(-)
+ create mode 100644 utils/StableCMapper.cpp
+ create mode 100644 utils/StableCMapper.h
+
+diff --git a/hwc2_device/HwcDisplay.cpp b/hwc2_device/HwcDisplay.cpp
+index 42ebd63..ef88299 100644
+--- a/hwc2_device/HwcDisplay.cpp
++++ b/hwc2_device/HwcDisplay.cpp
+@@ -21,7 +21,6 @@
+ 
+ #include <cinttypes>
+ 
+-#include <ui/ColorSpace.h>
+ 
+ #include "backend/Backend.h"
+ #include "backend/BackendManager.h"
+@@ -34,7 +33,14 @@
+ #include "utils/properties.h"
+ 
+ using ::android::DrmDisplayPipeline;
+-using ColorGamut = ::android::ColorSpace;
++/* BT.2020 primaries and D65 white point (libui ColorSpace::BT2020()), without libui. */
++struct Chromaticity {
++  float x, y;
++};
++constexpr Chromaticity kBt2020Primaries[3] = {{0.708F, 0.292F},
++                                              {0.170F, 0.797F},
++                                              {0.131F, 0.046F}};
++constexpr Chromaticity kD65WhitePoint = {0.3127F, 0.3290F};
+ 
+ namespace android {
+ 
+@@ -1066,8 +1072,7 @@ HWC2::Error HwcDisplay::SetHdrOutputMetadata(ui::Hdr type) {
+   m->min_display_mastering_luminance = static_cast<uint64_t>(hdr_luminance[2] *
+                                                              10000.F);
+ 
+-  auto gamut = ColorGamut::BT2020();
+-  auto primaries = gamut.getPrimaries();
++  const auto *primaries = kBt2020Primaries;
+   m->display_primaries[0].x = ToU16ColorValue(primaries[0].x);
+   m->display_primaries[0].y = ToU16ColorValue(primaries[0].y);
+   m->display_primaries[1].x = ToU16ColorValue(primaries[1].x);
+@@ -1075,7 +1080,7 @@ HWC2::Error HwcDisplay::SetHdrOutputMetadata(ui::Hdr type) {
+   m->display_primaries[2].x = ToU16ColorValue(primaries[2].x);
+   m->display_primaries[2].y = ToU16ColorValue(primaries[2].y);
+ 
+-  auto whitePoint = gamut.getWhitePoint();
++  auto whitePoint = kD65WhitePoint;
+   m->white_point.x = ToU16ColorValue(whitePoint.x);
+   m->white_point.y = ToU16ColorValue(whitePoint.y);
+ 
+diff --git a/hwc3/Composer.cpp b/hwc3/Composer.cpp
+index 28d096c..278f29a 100644
+--- a/hwc3/Composer.cpp
++++ b/hwc3/Composer.cpp
+@@ -19,7 +19,6 @@
+ 
+ #include "Composer.h"
+ 
+-#include <android-base/logging.h>
+ #include <android/binder_ibinder_platform.h>
+ 
+ #include "hwc3/ComposerClient.h"
+diff --git a/hwc3/ComposerClient.cpp b/hwc3/ComposerClient.cpp
+index c378397..74ce4f7 100644
+--- a/hwc3/ComposerClient.cpp
++++ b/hwc3/ComposerClient.cpp
+@@ -35,15 +35,14 @@
+ #include <aidl/android/hardware/graphics/composer3/PresentOrValidate.h>
+ #include <aidl/android/hardware/graphics/composer3/RenderIntent.h>
+ #include <aidlcommonsupport/NativeHandle.h>
+-#include <android-base/logging.h>
+ #include <android/binder_auto_utils.h>
+ #include <android/binder_ibinder_platform.h>
+ #include <cutils/native_handle.h>
+ #include <hardware/hwcomposer2.h>
+ #include <hardware/hwcomposer_defs.h>
+-#include <ui/GraphicBufferMapper.h>
+ 
+ #include "bufferinfo/BufferInfo.h"
++#include "utils/StableCMapper.h"
+ #include "compositor/DisplayInfo.h"
+ #include "hwc2_device/HwcDisplay.h"
+ #include "hwc2_device/HwcDisplayConfigs.h"
+@@ -359,8 +358,14 @@ class Hwc3BufferHandle : public PrimeFdsSharedBase {
+       -> std::shared_ptr<Hwc3BufferHandle> {
+     auto hwc3 = std::shared_ptr<Hwc3BufferHandle>(new Hwc3BufferHandle());
+ 
+-    ::android::GraphicBufferMapper::get()
+-        .importBufferNoValidate(handle, &hwc3->imported_handle_);
++    /* Without libui: import through the stable-c IMapper, as libui does. */
++    auto *mapper = ::android::StableCMapper::Get();
++    if (mapper != nullptr) {
++      hwc3->imported_handle_ = mapper->ImportBuffer(handle);
++    }
++    if (hwc3->imported_handle_ == nullptr) {
++      return nullptr;
++    }
+ 
+     return hwc3;
+   }
+@@ -370,7 +375,9 @@ class Hwc3BufferHandle : public PrimeFdsSharedBase {
+   }
+ 
+   ~Hwc3BufferHandle() override {
+-    ::android::GraphicBufferMapper::get().freeBuffer(imported_handle_);
++    if (imported_handle_ != nullptr) {
++      ::android::StableCMapper::Get()->FreeBuffer(imported_handle_);
++    }
+   }
+ 
+  private:
+@@ -477,7 +484,7 @@ ComposerClient::~ComposerClient() {
+     hwc_->DeinitDisplays();
+     hwc_.reset();
+   }
+-  LOG(DEBUG) << "removed composer client";
++  ALOGD("removed composer client");
+ }
+ 
+ ndk::ScopedAStatus ComposerClient::createLayer(int64_t display_id,
+diff --git a/utils/StableCMapper.cpp b/utils/StableCMapper.cpp
+new file mode 100644
+index 0000000..1cd7c7b
+--- /dev/null
++++ b/utils/StableCMapper.cpp
+@@ -0,0 +1,88 @@
++/*
++ * Copyright (C) 2026 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#define LOG_TAG "drmhwc"
++
++#include "utils/StableCMapper.h"
++
++#include <dlfcn.h>
++
++#include <string>
++
++#include <aidl/android/hardware/graphics/allocator/IAllocator.h>
++#include <android/binder_manager.h>
++#include <android/hardware/graphics/mapper/IMapper.h>
++
++#include "utils/log.h"
++
++namespace android {
++
++using aidl::android::hardware::graphics::allocator::IAllocator;
++
++StableCMapper *StableCMapper::Load() {
++  const std::string instance = std::string(IAllocator::descriptor) + "/default";
++  if (!AServiceManager_isDeclared(instance.c_str())) {
++    ALOGE("%s is not declared: no stable-c mapper", instance.c_str());
++    return nullptr;
++  }
++  auto allocator = IAllocator::fromBinder(
++      ndk::SpAIBinder(AServiceManager_waitForService(instance.c_str())));
++  int32_t version = 0;
++  std::string suffix;
++  if (!allocator || !allocator->getInterfaceVersion(&version).isOk() || version < 2 ||
++      !allocator->getIMapperLibrarySuffix(&suffix).isOk()) {
++    ALOGE("%s gives no IMapper library suffix", instance.c_str());
++    return nullptr;
++  }
++
++  const std::string lib = "mapper." + suffix + ".so";
++  void *so = dlopen(lib.c_str(), RTLD_LOCAL | RTLD_NOW);
++  if (so == nullptr) {
++    ALOGE("Failed to load %s: %s", lib.c_str(), dlerror());
++    return nullptr;
++  }
++  auto load = reinterpret_cast<decltype(&AIMapper_loadIMapper)>(
++      dlsym(so, "AIMapper_loadIMapper"));
++  ::AIMapper *mapper = nullptr;
++  if (load == nullptr || load(&mapper) != AIMAPPER_ERROR_NONE || mapper == nullptr ||
++      mapper->version < AIMAPPER_VERSION_5) {
++    ALOGE("%s provides no IMapper 5", lib.c_str());
++    return nullptr;
++  }
++  ALOGI("Importing buffers through %s", lib.c_str());
++  return new StableCMapper(mapper);
++}
++
++StableCMapper *StableCMapper::Get() {
++  static StableCMapper *const kInstance = Load();
++  return kInstance;
++}
++
++const native_handle_t *StableCMapper::ImportBuffer(const native_handle_t *handle) {
++  buffer_handle_t imported = nullptr;
++  const AIMapper_Error err = mapper_->v5.importBuffer(handle, &imported);
++  if (err != AIMAPPER_ERROR_NONE) {
++    ALOGE("IMapper importBuffer failed: %d", err);
++    return nullptr;
++  }
++  return imported;
++}
++
++void StableCMapper::FreeBuffer(const native_handle_t *handle) {
++  mapper_->v5.freeBuffer(handle);
++}
++
++}  // namespace android
+diff --git a/utils/StableCMapper.h b/utils/StableCMapper.h
+new file mode 100644
+index 0000000..c81246a
+--- /dev/null
++++ b/utils/StableCMapper.h
+@@ -0,0 +1,47 @@
++/*
++ * Copyright (C) 2026 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#pragma once
++
++#include <cutils/native_handle.h>
++
++struct AIMapper;
++
++namespace android {
++
++/*
++ * Buffer import through the stable-c IMapper (mapper.<suffix>.so, the suffix given by the
++ * AIDL IAllocator), as libui's GraphicBufferMapper does with an IAllocator V2, for a
++ * composer built without libui.
++ */
++class StableCMapper {
++ public:
++  /* nullptr when there is no AIDL allocator or no stable-c mapper. */
++  static StableCMapper *Get();
++
++  /* An imported copy of the handle, or nullptr. Free it with FreeBuffer(). */
++  const native_handle_t *ImportBuffer(const native_handle_t *handle);
++  void FreeBuffer(const native_handle_t *handle);
++
++ private:
++  explicit StableCMapper(::AIMapper *mapper) : mapper_(mapper) {
++  }
++  static StableCMapper *Load();
++
++  ::AIMapper *const mapper_;
++};
++
++}  // namespace android
+-- 
+2.56.1
+

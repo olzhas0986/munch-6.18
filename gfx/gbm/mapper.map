@@ -1,0 +1,8 @@
+{
+  global:
+    AIMapper_loadIMapper;
+    ANDROID_HAL_MAPPER_VERSION;
+    HMI;
+  local:
+    *;
+};
